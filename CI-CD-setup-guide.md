@@ -200,7 +200,7 @@ jobs:
    - **Runtime**: `Python 3`
    - **Build Command**:
      ```bash
-     python -m pip install -r requirements.txt && cd backend && python -m alembic upgrade head
+     python -m pip install -r requirements.txt && cd backend && python -m alembic --config alembic.ini upgrade head
      ```
    - **Start Command**:
      ```bash
@@ -217,10 +217,12 @@ Set these in the Render **Environment** tab. Do not commit credentials to the re
 | `DATABASE_URL` | Yes | Neon PostgreSQL connection URL. Use the pooled URL if appropriate for the app. |
 | `DATABASE_URL_UNPOOLED` | Recommended for Neon | Neon direct (unpooled) URL. Alembic migrations use this when provided. |
 | `JWT_SECRET_KEY` | Yes | A unique, long random secret; do not use the development default. |
-| `CORS_ORIGINS` | For browser clients | JSON array of allowed frontend origins, e.g. `["https://<your-pages-domain>.pages.dev"]`. |
+| `CORS_ORIGINS` | When frontend is deployed | Leave unset until its URL is known. Then set a JSON array with the exact origin, e.g. `["https://<your-pages-domain>.pages.dev"]`. |
 | `PYTHON_VERSION` | Set in Blueprint | `3.12.0`. |
 
 Cloudinary, Upstash, and LLM credentials are not currently read by the backend, so they are not needed for this deployment. Add them only when those integrations are implemented.
+
+For an existing Render service, set its Root Directory to the repository root and copy the build and start commands above into the service settings. Adding `render.yaml` does not automatically change an existing manually configured service.
 
 ### C. Get Render Deploy Hook URL (For GitHub Actions)
 
@@ -275,7 +277,7 @@ services:
   - type: web
     name: personal-tutor-backend
     runtime: python
-    buildCommand: python -m pip install -r requirements.txt && cd backend && python -m alembic upgrade head
+    buildCommand: python -m pip install -r requirements.txt && cd backend && python -m alembic --config alembic.ini upgrade head
     startCommand: cd backend && python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT
     envVars:
       - key: PYTHON_VERSION
@@ -286,8 +288,6 @@ services:
         sync: false
       - key: JWT_SECRET_KEY
         generateValue: true
-      - key: CORS_ORIGINS
-        sync: false
 ```
 
 ---
