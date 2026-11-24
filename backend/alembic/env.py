@@ -2,6 +2,7 @@ from logging.config import fileConfig
 
 from alembic import context
 from app.database import Base
+from app.db_url import async_database_url
 from app.settings import settings
 from sqlalchemy.ext.asyncio import create_async_engine
 
@@ -14,7 +15,10 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 # Override the sqlalchemy URL from our settings (reads .env / environment).
-config.set_main_option("sqlalchemy.url", settings.database_connection_url)
+database_url = async_database_url(settings.database_connection_url).render_as_string(
+    hide_password=False
+)
+config.set_main_option("sqlalchemy.url", database_url.replace("%", "%%"))
 
 # add your model's MetaData object here for 'autogenerate' support.
 target_metadata = Base.metadata

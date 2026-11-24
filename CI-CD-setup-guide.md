@@ -214,7 +214,7 @@ Set these in the Render **Environment** tab. Do not commit credentials to the re
 
 | Variable | Required | Value / notes |
 | :--- | :--- | :--- |
-| `DATABASE_URL` | Yes | Neon PostgreSQL connection URL. Use the pooled URL if appropriate for the app. |
+| `DATABASE_URL` | Yes | Neon PostgreSQL connection URL. Standard and `postgresql+psycopg` URLs are normalized to the backend's asyncpg driver. |
 | `DATABASE_URL_UNPOOLED` | Recommended for Neon | Neon direct (unpooled) URL. Alembic migrations use this when provided. |
 | `JWT_SECRET_KEY` | Yes | A unique, long random secret; do not use the development default. |
 | `CORS_ORIGINS` | When frontend is deployed | Leave unset until its URL is known. Then set a JSON array with the exact origin, e.g. `["https://<your-pages-domain>.pages.dev"]`. |

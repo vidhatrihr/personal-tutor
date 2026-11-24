@@ -9,34 +9,11 @@ from app.api.chat import router as chat_router
 from app.api.concepts import router as concepts_router
 from app.api.courses import router as courses_router
 from app.api.mastery import router as mastery_router
-from app.database import async_session_factory, Base
+from app.database import async_session_factory, engine
 from app.settings import settings
 
 # Import all models so SQLAlchemy can resolve relationship forward references.
 from app.models import __init__ as _models_init  # noqa: F401
-
-app = FastAPI(title="Personal Tutor API", version="0.1.0")
-
-def _async_database_url(connection_string: str) -> URL:
-    url = make_url(connection_string)
-    if url.drivername in {"postgres", "postgresql"}:
-        url = url.set(drivername="postgresql+asyncpg")
-
-    if url.drivername == "postgresql+asyncpg":
-        query = dict(url.query)
-        sslmode = query.pop("sslmode", None)
-        query.pop("channel_binding", None)
-        if sslmode is not None:
-            query.setdefault("ssl", sslmode)
-        url = url.set(query=query)
-
-    return url
-
-
-engine = create_async_engine(
-    _async_database_url(settings.database_connection_url),
-    pool_pre_ping=True,
-)
 
 
 @asynccontextmanager
