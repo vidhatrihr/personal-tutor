@@ -4,12 +4,18 @@ from typing import AsyncIterator
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
-from sqlalchemy.engine import URL, make_url
-from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.ext.asyncio import create_async_engine
 
+from app.api.chat import router as chat_router
+from app.api.concepts import router as concepts_router
+from app.api.courses import router as courses_router
+from app.api.mastery import router as mastery_router
+from app.database import async_session_factory, Base
 from app.settings import settings
 
+# Import all models so SQLAlchemy can resolve relationship forward references.
+from app.models import __init__ as _models_init  # noqa: F401
+
+app = FastAPI(title="Personal Tutor API", version="0.1.0")
 
 def _async_database_url(connection_string: str) -> URL:
     url = make_url(connection_string)
@@ -51,13 +57,18 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(courses_router, prefix="/api")
+app.include_router(concepts_router, prefix="/api")
+app.include_router(mastery_router, prefix="/api")
+app.include_router(chat_router, prefix="/api")
+
 
 @app.get("/health", tags=["health"])
 async def health() -> dict[str, str]:
     try:
-        async with engine.connect() as connection:
-            await connection.execute(text("SELECT 1"))
-    except SQLAlchemyError as error:
-        raise HTTPException(status_code=503, detail="Database unavailable") from error
-
-    return {"status": "ok", "database": "ok"}
+        async with async_session_factory() as session:
+            await session.execute(text("SELECT 1"))
+        db = "ok"
+    except Exception:
+        db = "error"
+    return {"status": "ok", "db": db}
