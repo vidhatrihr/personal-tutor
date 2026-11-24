@@ -1,4 +1,7 @@
-from fastapi import FastAPI
+from contextlib import asynccontextmanager
+from typing import AsyncIterator
+
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
@@ -13,6 +16,38 @@ from app.settings import settings
 from app.models import __init__ as _models_init  # noqa: F401
 
 app = FastAPI(title="Personal Tutor API", version="0.1.0")
+
+def _async_database_url(connection_string: str) -> URL:
+    url = make_url(connection_string)
+    if url.drivername in {"postgres", "postgresql"}:
+        url = url.set(drivername="postgresql+asyncpg")
+
+    if url.drivername == "postgresql+asyncpg":
+        query = dict(url.query)
+        sslmode = query.pop("sslmode", None)
+        query.pop("channel_binding", None)
+        if sslmode is not None:
+            query.setdefault("ssl", sslmode)
+        url = url.set(query=query)
+
+    return url
+
+
+engine = create_async_engine(
+    _async_database_url(settings.database_connection_url),
+    pool_pre_ping=True,
+)
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    try:
+        yield
+    finally:
+        await engine.dispose()
+
+
+app = FastAPI(title="Personal Tutor API", version="0.1.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,

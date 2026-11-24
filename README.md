@@ -22,8 +22,10 @@ docker-compose.yml
 
 ## Run locally
 
+To use Neon, run `neon deploy` from the repository root to provision the configured PostgreSQL service and write its connection variables to `.env.local`. The backend loads that file automatically and prefers Neon's unpooled connection URL for its long-running async SQLAlchemy process. Environment variables supplied by the host take precedence over local env files. To use local Docker PostgreSQL instead, do not run `neon deploy` and use the local database URL in `backend/.env`.
+
 1. Copy `backend/.env.example` to `backend/.env` and set a secret `JWT_SECRET_KEY` before adding authentication.
-2. Start PostgreSQL with pgvector:
+2. For local Docker PostgreSQL, start the pgvector service:
 
    ```sh
    docker compose up -d postgres
@@ -47,7 +49,7 @@ docker-compose.yml
    npm run dev
    ```
 
-The API health check is at `http://localhost:8000/health`; interactive API docs are at `http://localhost:8000/docs`. The frontend starter currently provides the tutor workspace UI; AI responses and persistence are not wired up yet.
+The API health check at `http://localhost:8000/health` verifies both the API and its PostgreSQL connection; interactive API docs are at `http://localhost:8000/docs`. Run `npm run build` from the repository root to build the frontend. The frontend starter currently provides the tutor workspace UI; AI responses and persistence are not wired up yet.
 
 ## Authentication (JWT)
 
