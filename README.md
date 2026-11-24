@@ -49,6 +49,19 @@ docker-compose.yml
 
 The API health check is at `http://localhost:8000/health`; interactive API docs are at `http://localhost:8000/docs`. The frontend starter currently provides the tutor workspace UI; AI responses and persistence are not wired up yet.
 
+## Authentication (JWT)
+
+Auth endpoints live under `/auth` and require PostgreSQL to be running:
+
+- `POST /auth/register` — create an account (`email`, `username`, `password`)
+- `POST /auth/login` — returns a JWT `access_token` (Bearer)
+- `POST /auth/logout` — endpoint for API completeness (stateless JWT; client discards the token)
+- `GET /auth/me` — protected, returns the current user (pass `Authorization: Bearer <token>`)
+
+The frontend redirects to the home page (`/`) after login or registration, and guards `/` and `/tutor` so unauthenticated visitors are sent to `/login`. Passwords are hashed with argon2 and tokens are signed with HS256 using `JWT_SECRET_KEY`.
+
+Set `backend/.env` (copy `backend/.env.example`) with a strong `JWT_SECRET_KEY` before running locally.
+
 ## Initial system shape
 
 1. **Ingestion:** upload course material, extract and clean text, split by topic, embed, and store chunks with source metadata.
