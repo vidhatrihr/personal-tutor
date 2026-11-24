@@ -1,0 +1,15 @@
+from app.models import (  # noqa: F401
+    attempt,
+    chat_session,
+    chunk,
+    chunk_concept,
+    concept,
+    concept_prerequisite,
+    document,
+    course,
+    mastery,
+    message,
+    misconception,
+    question,
+    user,
+)

@@ -1,0 +1,134 @@
+{
+  "course": {
+    "title": "AI Search Methods",
+    "description": "Foundational search algorithms for artificial intelligence: state-space representation, uninformed and informed search, heuristic design, local search, and adversarial search."
+  },
+  "concepts": [
+    {
+      "slug": "state-space",
+      "name": "State Space Representation",
+      "description": "Modeling a problem as a set of states, transitions between states, an initial state, and a goal test.",
+      "difficulty": 1,
+      "prerequisites": []
+    },
+    {
+      "slug": "problem-formulation",
+      "name": "Problem Formulation",
+      "description": "Defining the initial state, actions, transition model, goal test, and path cost for a search problem.",
+      "difficulty": 1,
+      "prerequisites": []
+    },
+    {
+      "slug": "uninformed-search",
+      "name": "Uninformed Search Overview",
+      "description": "Search strategies that explore the state space without any domain-specific information about the goal location.",
+      "difficulty": 2,
+      "prerequisites": ["state-space", "problem-formulation"]
+    },
+    {
+      "slug": "bfs",
+      "name": "Breadth-First Search",
+      "description": "Expands the shallowest unexpanded node first; complete and optimal for uniform step costs.",
+      "difficulty": 2,
+      "prerequisites": ["uninformed-search"]
+    },
+    {
+      "slug": "dfs",
+      "name": "Depth-First Search",
+      "description": "Expands the deepest unexpanded node first; memory-efficient but not complete or optimal in general.",
+      "difficulty": 2,
+      "prerequisites": ["uninformed-search"]
+    },
+    {
+      "slug": "uniform-cost-search",
+      "name": "Uniform-Cost Search",
+      "description": "Expands the node with the lowest path cost; optimal when step costs are non-negative.",
+      "difficulty": 3,
+      "prerequisites": ["bfs"]
+    },
+    {
+      "slug": "depth-limited-search",
+      "name": "Depth-Limited Search",
+      "description": "DFS with a maximum depth cutoff to avoid infinite branches in deep or infinite state spaces.",
+      "difficulty": 3,
+      "prerequisites": ["dfs"]
+    },
+    {
+      "slug": "iterative-deepening",
+      "name": "Iterative Deepening Search",
+      "description": "Repeatedly runs depth-limited search with increasing depth limits; combines BFS completeness with DFS memory efficiency.",
+      "difficulty": 3,
+      "prerequisites": ["depth-limited-search"]
+    },
+    {
+      "slug": "heuristics",
+      "name": "Heuristics: Admissible and Consistent",
+      "description": "Functions that estimate the cost to reach the goal; admissible means never overestimates, consistent means satisfies the triangle inequality.",
+      "difficulty": 3,
+      "prerequisites": ["uninformed-search"]
+    },
+    {
+      "slug": "greedy-best-first",
+      "name": "Greedy Best-First Search",
+      "description": "Expands the node that appears closest to the goal according to a heuristic; not complete or optimal.",
+      "difficulty": 3,
+      "prerequisites": ["heuristics"]
+    },
+    {
+      "slug": "a-star",
+      "name": "A* Search",
+      "description": "Combines uniform-cost search and greedy best-first using f(n) = g(n) + h(n); complete and optimal with an admissible heuristic.",
+      "difficulty": 4,
+      "prerequisites": ["uniform-cost-search", "heuristics"]
+    },
+    {
+      "slug": "heuristic-design",
+      "name": "Heuristic Design",
+      "description": "Techniques for deriving admissible heuristics by relaxing problem constraints or using pattern databases.",
+      "difficulty": 4,
+      "prerequisites": ["heuristics"]
+    },
+    {
+      "slug": "hill-climbing",
+      "name": "Hill Climbing (Local Search)",
+      "description": "Iteratively moves to the best neighboring state; can get stuck at local maxima.",
+      "difficulty": 3,
+      "prerequisites": ["uninformed-search"]
+    },
+    {
+      "slug": "simulated-annealing",
+      "name": "Simulated Annealing",
+      "description": "Randomized local search that sometimes accepts worse moves to escape local maxima, with decreasing probability over time.",
+      "difficulty": 4,
+      "prerequisites": ["hill-climbing"]
+    },
+    {
+      "slug": "genetic-algorithms",
+      "name": "Genetic Algorithms",
+      "description": "Population-based local search inspired by evolution: selection, crossover, and mutation.",
+      "difficulty": 4,
+      "prerequisites": ["hill-climbing"]
+    },
+    {
+      "slug": "adversarial-search",
+      "name": "Adversarial Search Overview",
+      "description": "Search in environments with an opposing agent; modeled as zero-sum games.",
+      "difficulty": 3,
+      "prerequisites": ["uninformed-search"]
+    },
+    {
+      "slug": "minimax",
+      "name": "Minimax",
+      "description": "Optimal decision rule for zero-sum games: minimize the maximum possible loss.",
+      "difficulty": 4,
+      "prerequisites": ["adversarial-search"]
+    },
+    {
+      "slug": "alpha-beta",
+      "name": "Alpha-Beta Pruning",
+      "description": "Optimization of minimax that prunes branches that cannot affect the final decision.",
+      "difficulty": 5,
+      "prerequisites": ["minimax"]
+    }
+  ]
+}
