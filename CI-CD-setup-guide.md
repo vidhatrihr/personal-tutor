@@ -217,7 +217,7 @@ Set these in the Render **Environment** tab. Do not commit credentials to the re
 | `DATABASE_URL` | Yes | Neon PostgreSQL connection URL. Standard and `postgresql+psycopg` URLs are normalized to the backend's asyncpg driver. |
 | `DATABASE_URL_UNPOOLED` | Recommended for Neon | Neon direct (unpooled) URL. Alembic migrations use this when provided. |
 | `JWT_SECRET_KEY` | Yes | A unique, long random secret; do not use the development default. |
-| `CORS_ORIGINS` | When frontend is deployed | Leave unset until its URL is known. Then set a JSON array with the exact origin, e.g. `["https://<your-pages-domain>.pages.dev"]`. |
+| `CORS_ORIGINS` | For browser clients | Set to a JSON array of exact frontend origins: `["https://personal-tutor-frontend.vidhatrihr.workers.dev"]`. Do not include a path or trailing slash. |
 | `PYTHON_VERSION` | Set in Blueprint | `3.12.0`. |
 
 Cloudinary, Upstash, and LLM credentials are not currently read by the backend, so they are not needed for this deployment. Add them only when those integrations are implemented.
@@ -247,12 +247,12 @@ For an existing Render service, set its Root Directory to the repository root an
 
 | Variable       | Value                                         | Description                  |
 | :------------- | :-------------------------------------------- | :--------------------------- |
-| `VITE_API_URL` | `https://personal-tutor-backend.onrender.com` | Live Render backend endpoint |
+| `VITE_API_URL` | Your Render backend base URL, e.g. `https://personal-tutor-backend.onrender.com` | Set to the actual backend URL, without a trailing slash or `/api` suffix. |
 | `NODE_VERSION` | `20`                                          | Node.js version              |
 
 ### B. Single Page Application (SPA) Routing Configuration
 
-For Vue Router HTML5 history mode to work without 404s on page refresh, add a `_redirects` file in `frontend/public/_redirects`:
+For Vue Router HTML5 history mode to work without 404s on page refresh, the repository includes `frontend/public/_redirects`:
 
 ```
 /*    /index.html   200
@@ -303,10 +303,9 @@ services:
 3. **Merge PR into `main`**:
    - GitHub Actions automatically triggers on push to `main`.
    - Both backend & frontend test suites run.
-   - Upon green status:
-     - The Render Deploy Hook triggers backend deployment and runs DB migrations.
-     - Cloudflare Pages automatically detects the merge to `main`, pulls changes, injects `VITE_API_URL`, and publishes the frontend.
+   - Cloudflare Pages Git integration automatically builds and publishes the configured production branch.
+   - Render deploys automatically if Auto-Deploy is enabled; otherwise, a GitHub Actions deploy-hook step must be configured. Adding a GitHub secret alone does not trigger a deployment.
 4. **Post-Deploy Health Check**:
-   - Visit `https://<your-cloudflare-subdomain>.pages.dev/login`.
+   - Visit `https://personal-tutor-frontend.vidhatrihr.workers.dev/login` and refresh the page to verify SPA fallback.
    - Check developer network tab: requests go to `https://<your-render-url>/api/...`.
-   - Verify CORS headers return correctly.
+   - Verify API requests return successfully and CORS allows the deployed frontend origin.
