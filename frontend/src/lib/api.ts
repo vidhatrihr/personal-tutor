@@ -34,3 +34,72 @@ export async function json<T = unknown>(
   }
   return (await res.json()) as T
 }
+
+/* ---------- Courses ---------- */
+export async function listCourses(): Promise<any[]> {
+  return json("/api/courses")
+}
+
+export async function createCourse(data: { title: string; description?: string }) {
+  return json("/api/courses", {
+    method: "POST",
+    body: JSON.stringify(data),
+    headers: { "Content-Type": "application/json" },
+  })
+}
+
+export async function getCourse(id: number) {
+  return json(`/api/courses/${id}`)
+}
+
+/* ---------- Concepts ---------- */
+export async function listConcepts(courseId: number): Promise<any[]> {
+  return json(`/api/courses/${courseId}/concepts`)
+}
+
+export async function createConcept(
+  courseId: number,
+  data: {
+    slug: string
+    name: string
+    description?: string
+    difficulty?: number
+    order_index?: number
+  }
+) {
+  return json(`/api/courses/${courseId}/concepts`, {
+    method: "POST",
+    body: JSON.stringify(data),
+    headers: { "Content-Type": "application/json" },
+  })
+}
+
+/* ---------- Mastery ---------- */
+export async function getMastery(courseId?: number): Promise<any[]> {
+  const qs = courseId ? `?course_id=${courseId}` : ""
+  return json(`/api/mastery${qs}`)
+}
+
+/* ---------- Chat ---------- */
+export async function createChatSession(courseId: number): Promise<any> {
+  return json("/api/chat/sessions", {
+    method: "POST",
+    body: JSON.stringify({ course_id: courseId }),
+    headers: { "Content-Type": "application/json" },
+  })
+}
+
+export async function listChatMessages(sessionId: number): Promise<any[]> {
+  return json(`/api/chat/sessions/${sessionId}/messages`)
+}
+
+export async function createChatMessage(
+  sessionId: number,
+  data: { role: string; content: string; citations?: any[] }
+): Promise<any> {
+  return json(`/api/chat/sessions/${sessionId}/messages`, {
+    method: "POST",
+    body: JSON.stringify(data),
+    headers: { "Content-Type": "application/json" },
+  })
+}

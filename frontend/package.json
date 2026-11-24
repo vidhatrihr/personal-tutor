@@ -10,9 +10,11 @@
     "type-check": "vue-tsc --noEmit"
   },
   "dependencies": {
-    "chart.js": "^4.4.7",
+    "chart.js": "^4.6.2",
+    "markdown-it": "^15.0.3",
     "pinia": "^2.3.0",
     "vue": "^3.5.13",
+    "vue-chart-3": "^4.0.1",
     "vue-router": "^4.5.0"
   },
   "devDependencies": {

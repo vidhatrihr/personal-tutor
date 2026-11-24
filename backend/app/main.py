@@ -1,9 +1,16 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
 
-from app.api.auth import router as auth_router
-from app.database import init_db
+from app.api.chat import router as chat_router
+from app.api.concepts import router as concepts_router
+from app.api.courses import router as courses_router
+from app.api.mastery import router as mastery_router
+from app.database import async_session_factory, Base
 from app.settings import settings
+
+# Import all models so SQLAlchemy can resolve relationship forward references.
+from app.models import __init__ as _models_init  # noqa: F401
 
 app = FastAPI(title="Personal Tutor API", version="0.1.0")
 
@@ -15,14 +22,18 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.include_router(auth_router)
-
-
-@app.on_event("startup")
-async def on_startup() -> None:
-    await init_db()
+app.include_router(courses_router, prefix="/api")
+app.include_router(concepts_router, prefix="/api")
+app.include_router(mastery_router, prefix="/api")
+app.include_router(chat_router, prefix="/api")
 
 
 @app.get("/health", tags=["health"])
 async def health() -> dict[str, str]:
-    return {"status": "ok"}
+    try:
+        async with async_session_factory() as session:
+            await session.execute(text("SELECT 1"))
+        db = "ok"
+    except Exception:
+        db = "error"
+    return {"status": "ok", "db": db}

@@ -4,18 +4,47 @@ export interface User {
   username: string
 }
 
-export interface Token {
-  access_token: string
-  token_type: string
+export interface Message {
+  id: number
+  role: "user" | "assistant" | "system"
+  content: string
+  citations?: any[]
+  created_at: string
 }
 
-export interface LoginInput {
-  email: string
-  password: string
+export interface ChatSession {
+  id: number
+  course_id: number
+  created_at: string
 }
 
-export interface RegisterInput {
-  email: string
-  username: string
-  password: string
+export interface Course {
+  id: number
+  title: string
+  description?: string
+  owner_id: number
+  created_at: string
 }
+
+export interface Concept {
+  id: number
+  course_id: number
+  slug: string
+  name: string
+  description?: string
+  difficulty: number
+  order_index: number
+  prerequisites: string[]
+}
+
+export interface MasteryOut {
+  concept_id: number
+  concept_slug?: string
+  concept_name?: string
+  score: number
+  attempts: number
+  correct: number
+  classification: string
+  next_review_at?: string
+}
+

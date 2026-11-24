@@ -1,16 +1,9 @@
 <script setup lang="ts">
-import { onMounted } from "vue"
 import { useAuthStore } from "@/stores/auth"
 import { useRouter } from "vue-router"
 
 const auth = useAuthStore()
 const router = useRouter()
-
-onMounted(() => {
-  if (auth.token) {
-    auth.fetchMe()
-  }
-})
 
 function handleLogout() {
   auth.logout()
@@ -28,8 +21,8 @@ function handleLogout() {
         </router-link>
 
         <div class="flex items-center gap-3">
-          <template v-if="auth.token && auth.user">
-            <span class="hidden text-sm text-muted sm:inline">Hi, {{ auth.user.username }}</span>
+          <template v-if="auth.isAuthenticated">
+            <span class="hidden text-sm text-muted sm:inline">Hi, {{ auth.user?.username }}</span>
             <button
               class="rounded-xl bg-moss px-4 py-2 text-sm font-medium text-white transition hover:bg-moss/90"
               @click="handleLogout"
@@ -39,9 +32,6 @@ function handleLogout() {
           </template>
           <template v-else>
             <router-link class="text-sm font-medium text-moss hover:underline" to="/login">Sign in</router-link>
-            <router-link class="ml-3 rounded-xl bg-moss px-4 py-2 text-sm font-medium text-white transition hover:bg-moss/90" to="/register">
-              Create account
-            </router-link>
           </template>
         </div>
       </div>

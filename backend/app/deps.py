@@ -1,13 +1,10 @@
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, status
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi import Depends
+from sqlalchemy import select
 
 from app.database import async_session_factory
-from app.schemas.auth import UserOut
-from app.security import decode_access_token
-
-oauth2_scheme = HTTPBearer(auto_error=False)
+from app.models.user import User
 
 
 async def get_db():
@@ -15,33 +12,29 @@ async def get_db():
         yield session
 
 
-async def get_current_user(
-    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(oauth2_scheme)],
-) -> User:
-    from app.crud.user import get_user_by_email
+async def get_current_user() -> User:
+    """Dev-only auth seam.
 
-    if credentials is None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Not authenticated",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    email = decode_access_token(credentials.credentials)
-    if email is None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid or expired token",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+    Returns (or creates) a hardcoded dev user so protected routes can be
+    developed before real JWT authentication is wired up.
+
+    Replace this function with real JWT verification when auth is ready.
+    """
     async with async_session_factory() as session:
-        user = await get_user_by_email(session, email)
-    if user is None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="User not found",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    return UserOut.model_validate(user)
+        result = await session.execute(select(User).where(User.email == "dev@local"))
+        user = result.scalar_one_or_none()
+        if user is None:
+            user = User(
+                email="dev@local",
+                username="dev",
+                hashed_password=None,
+                preferred_language="en",
+                level="beginner",
+            )
+            session.add(user)
+            await session.commit()
+            await session.refresh(user)
+        return user
 
 
-CurrentUser = Annotated[UserOut, Depends(get_current_user)]
+CurrentUser = Annotated[User, Depends(get_current_user)]

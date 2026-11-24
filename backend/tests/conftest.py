@@ -9,7 +9,7 @@ from app.database import async_session_factory, init_db  # noqa: E402
 from app.main import app  # noqa: E402
 
 
-@pytest.fixture(autouse=True)
+@pytest.fixture(scope="session", autouse=True)
 async def prepare_database() -> None:
     await init_db()
 
@@ -21,13 +21,13 @@ async def client() -> AsyncClient:
         yield ac
 
 
-@pytest.fixture(autouse=True)
+@pytest.fixture()
 async def clean_users() -> None:
     yield
     async with async_session_factory() as session:
-        from sqlalchemy import delete  # noqa: PLC0415
+        from sqlalchemy import delete
 
-        from app.models.user import User  # noqa: PLC0415
+        from app.models.user import User
 
         await session.execute(delete(User))
         await session.commit()

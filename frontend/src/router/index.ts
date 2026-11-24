@@ -15,21 +15,21 @@ const routes = [
     meta: { guest: true },
   },
   {
-    path: "/register",
-    name: "register",
-    component: () => import("@/views/RegisterView.vue"),
-    meta: { guest: true },
-  },
-  {
     path: "/",
     name: "home",
-    component: () => import("@/views/HomeView.vue"),
+    component: () => import("@/views/ChatView.vue"),
     meta: { requiresAuth: true },
   },
   {
-    path: "/tutor",
-    name: "tutor",
-    component: () => import("@/views/TutorView.vue"),
+    path: "/diagnostic",
+    name: "diagnostic",
+    component: () => import("@/views/DiagnosticView.vue"),
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/dashboard",
+    name: "dashboard",
+    component: () => import("@/views/DashboardView.vue"),
     meta: { requiresAuth: true },
   },
 ]
@@ -51,10 +51,10 @@ router.beforeEach(
     const requiresAuth = to.matched.some((record) => record.meta.requiresAuth)
     const isGuest = to.matched.some((record) => record.meta.guest)
 
-    if (requiresAuth && !auth.token) {
+    if (requiresAuth && !auth.isAuthenticated) {
       return next({ path: "/login", query: { next: to.fullPath } })
     }
-    if (isGuest && auth.token) {
+    if (isGuest && auth.isAuthenticated) {
       return next("/")
     }
     next()
