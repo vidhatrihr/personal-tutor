@@ -196,39 +196,31 @@ jobs:
    - **Name**: `personal-tutor-backend`
    - **Region**: Oregon (US West) or Frankfurt (EU Central) — _match Neon's region_.
    - **Branch**: `main`
-   - **Root Directory**: `backend`
-   - **Runtime**: `Python 3` (or `Docker` using `backend/Dockerfile`)
+   - **Root Directory**: Leave blank (repository root). The dependency file is at the repository root.
+   - **Runtime**: `Python 3`
    - **Build Command**:
      ```bash
-     pip install -r requirements.txt && alembic upgrade head
+     python -m pip install -r requirements.txt && cd backend && python -m alembic upgrade head
      ```
    - **Start Command**:
      ```bash
-     uvicorn app.main:app --host 0.0.0.0 --port $PORT
+     cd backend && python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT
      ```
    - **Auto-Deploy**: `Yes` (or `No` if triggering exclusively via GitHub Actions Deploy Hook).
 
 ### B. Environment Variables on Render
 
-Add the following in the **Environment** tab:
+Set these in the Render **Environment** tab. Do not commit credentials to the repository.
 
-| Variable                      | Recommended Value / Format                                                          | Purpose                        |
-| :---------------------------- | :---------------------------------------------------------------------------------- | :----------------------------- |
-| `DATABASE_URL`                | `postgresql+asyncpg://<user>:<password>@<ep-pooler>.neon.tech/<db>?sslmode=require` | Asyncpg runtime connection     |
-| `DIRECT_DATABASE_URL`         | `postgresql://<user>:<password>@<ep-direct>.neon.tech/<db>?sslmode=require`         | Alembic synchronous migrations |
-| `JWT_SECRET_KEY`              | Generate via `openssl rand -hex 32`                                                 | Token security                 |
-| `ACCESS_TOKEN_EXPIRE_MINUTES` | `10080` (7 days)                                                                    | Session duration               |
-| `CORS_ORIGINS`                | `["https://<your-cloudflare-subdomain>.pages.dev", "https://yourcustomdomain.com"]` | Allow frontend requests        |
-| `CLOUDINARY_CLOUD_NAME`       | `<your-cloud-name>`                                                                 | Media uploads                  |
-| `CLOUDINARY_API_KEY`          | `<your-api-key>`                                                                    | Media authentication           |
-| `CLOUDINARY_API_SECRET`       | `<your-api-secret>`                                                                 | Media secret                   |
-| `UPSTASH_REDIS_REST_URL`      | `https://<endpoint>.upstash.io`                                                     | Upstash REST API               |
-| `UPSTASH_REDIS_REST_TOKEN`    | `<token>`                                                                           | Upstash Token                  |
-| `REDIS_URL`                   | `rediss://default:<password>@<endpoint>.upstash.io:6379`                            | Native Redis protocol          |
-| `LLM_PROVIDER`                | `openai` or `gemini` or `anthropic`                                                 | LLM service                    |
-| `LLM_API_KEY`                 | `<your-llm-api-key>`                                                                | AI generation                  |
-| `EMBEDDING_MODEL`             | `text-embedding-3-small`                                                            | Vector embeddings              |
-| `PYTHON_VERSION`              | `3.12.0`                                                                            | Python runtime pin             |
+| Variable | Required | Value / notes |
+| :--- | :--- | :--- |
+| `DATABASE_URL` | Yes | Neon PostgreSQL connection URL. Use the pooled URL if appropriate for the app. |
+| `DATABASE_URL_UNPOOLED` | Recommended for Neon | Neon direct (unpooled) URL. Alembic migrations use this when provided. |
+| `JWT_SECRET_KEY` | Yes | A unique, long random secret; do not use the development default. |
+| `CORS_ORIGINS` | For browser clients | JSON array of allowed frontend origins, e.g. `["https://<your-pages-domain>.pages.dev"]`. |
+| `PYTHON_VERSION` | Set in Blueprint | `3.12.0`. |
+
+Cloudinary, Upstash, and LLM credentials are not currently read by the backend, so they are not needed for this deployment. Add them only when those integrations are implemented.
 
 ### C. Get Render Deploy Hook URL (For GitHub Actions)
 
@@ -283,12 +275,19 @@ services:
   - type: web
     name: personal-tutor-backend
     runtime: python
-    rootDir: backend
-    buildCommand: pip install -r requirements.txt && alembic upgrade head
-    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    buildCommand: python -m pip install -r requirements.txt && cd backend && python -m alembic upgrade head
+    startCommand: cd backend && python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.0
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_URL_UNPOOLED
+        sync: false
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: CORS_ORIGINS
+        sync: false
 ```
 
 ---

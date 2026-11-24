@@ -1,11 +1,9 @@
 from logging.config import fileConfig
 
-from sqlalchemy.ext.asyncio import create_async_engine
-
 from alembic import context
-
 from app.database import Base
 from app.settings import settings
+from sqlalchemy.ext.asyncio import create_async_engine
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
@@ -16,7 +14,7 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 # Override the sqlalchemy URL from our settings (reads .env / environment).
-config.set_main_option("sqlalchemy.url", settings.database_url)
+config.set_main_option("sqlalchemy.url", settings.database_connection_url)
 
 # add your model's MetaData object here for 'autogenerate' support.
 target_metadata = Base.metadata
