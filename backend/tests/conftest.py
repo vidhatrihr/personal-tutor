@@ -9,8 +9,9 @@ from app.database import async_session_factory, init_db  # noqa: E402
 from app.main import app  # noqa: E402
 
 
-@pytest.fixture(scope="session", autouse=True)
+@pytest.fixture(scope="session")
 async def prepare_database() -> None:
+    """Create the test schema for cases that need a live database."""
     await init_db()
 
 

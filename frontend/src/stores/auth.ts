@@ -1,41 +1,46 @@
 import { defineStore } from "pinia"
 import { ref, computed } from "vue"
 import type { User } from "@/types"
+import {
+  getCurrentUser,
+  getToken,
+  login as loginRequest,
+  register as registerRequest,
+  setToken,
+} from "@/lib/api"
 
-/**
- * Auth store — Phase 1 stub.
- *
- * Real JWT authentication is being built separately. For now this store
- * hardcodes an authenticated dev user so the rest of the app can be
- * developed without a login flow. Wire it to real login when auth is ready.
- */
 export const useAuthStore = defineStore("auth", () => {
-  const token = ref<string | null>("dev-stub-token")
+  const token = ref<string | null>(getToken())
   const user = ref<User | null>(null)
 
   const isAuthenticated = computed(() => !!token.value)
 
   async function fetchMe() {
-    user.value = {
-      id: 1,
-      email: "dev@local",
-      username: "dev",
+    user.value = await getCurrentUser()
+    return user.value
+  }
+
+  async function login(email: string, password: string) {
+    const result = await loginRequest({ email, password })
+    token.value = result.access_token
+    setToken(result.access_token)
+    try {
+      await fetchMe()
+    } catch (error) {
+      logout()
+      throw error
     }
   }
 
-  async function login() {
-    // Stub: no-op. Real login will be wired separately.
-    await fetchMe()
-  }
-
-  async function register() {
-    // Stub: no-op. Real registration will be wired separately.
-    await fetchMe()
+  async function register(email: string, username: string, password: string) {
+    await registerRequest({ email, username, password })
+    await login(email, password)
   }
 
   function logout() {
     token.value = null
     user.value = null
+    setToken(null)
   }
 
   return { token, user, isAuthenticated, login, register, logout, fetchMe }

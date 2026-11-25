@@ -20,6 +20,11 @@ const courseId = ref<number | null>(null)
 const newCourseTitle = ref("")
 const selectedCourse = ref<Course | null>(null)
 
+function handleLogout() {
+  auth.logout()
+  router.replace("/login")
+}
+
 onMounted(async () => {
   if (!auth.user) await auth.fetchMe()
   await courseStore.loadCourses()
@@ -56,7 +61,7 @@ async function handleCreateCourse() {
         <div class="flex items-center gap-4">
           <template v-if="auth.isAuthenticated">
             <span class="hidden text-sm text-muted sm:inline">Hi, {{ auth.user?.username }}</span>
-            <button class="rounded-xl bg-moss px-4 py-2 text-sm font-medium text-white transition hover:bg-moss/90" @click="auth.logout">Logout</button>
+            <button class="rounded-xl bg-moss px-4 py-2 text-sm font-medium text-white transition hover:bg-moss/90" @click="handleLogout">Logout</button>
           </template>
           <template v-else>
             <a class="text-sm font-medium text-moss hover:underline" href="/login">Sign in</a>

@@ -1,5 +1,10 @@
 const TOKEN_KEY = "pt_token"
 
+export interface AuthToken {
+  access_token: string
+  token_type: string
+}
+
 export function getToken(): string | null {
   if (typeof localStorage === "undefined") return null
   return localStorage.getItem(TOKEN_KEY)
@@ -9,6 +14,34 @@ export function setToken(token: string | null) {
   if (typeof localStorage === "undefined") return
   if (token) localStorage.setItem(TOKEN_KEY, token)
   else localStorage.removeItem(TOKEN_KEY)
+}
+
+export function register(data: {
+  email: string
+  username: string
+  password: string
+}): Promise<{ id: number; email: string; username: string }> {
+  return json("/auth/register", {
+    method: "POST",
+    body: JSON.stringify(data),
+    headers: { "Content-Type": "application/json" },
+  })
+}
+
+export function login(data: { email: string; password: string }): Promise<AuthToken> {
+  return json("/auth/login", {
+    method: "POST",
+    body: JSON.stringify(data),
+    headers: { "Content-Type": "application/json" },
+  })
+}
+
+export function getCurrentUser(): Promise<{
+  id: number
+  email: string
+  username: string
+}> {
+  return json("/auth/me")
 }
 
 async function request(path: string, init: RequestInit = {}): Promise<Response> {
@@ -26,8 +59,24 @@ export async function json<T = unknown>(
 ): Promise<T> {
   const res = await request(path, init)
   if (!res.ok) {
-    const detail = await res.text().catch(() => "")
-    throw new Error(detail || `Request failed with status ${res.status}`)
+    const body = await res.text()
+    let message = body || `Request failed with status ${res.status}`
+    if (body) {
+      try {
+        const payload: unknown = JSON.parse(body)
+        if (
+          typeof payload === "object" &&
+          payload !== null &&
+          "detail" in payload &&
+          typeof payload.detail === "string"
+        ) {
+          message = payload.detail
+        }
+      } catch (error) {
+        if (!(error instanceof SyntaxError)) throw error
+      }
+    }
+    throw new Error(message)
   }
   if (res.status === 204 || res.headers.get("content-length") === "0") {
     return undefined as unknown as T

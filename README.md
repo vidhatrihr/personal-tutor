@@ -24,7 +24,7 @@ docker-compose.yml
 
 To use Neon, run `neon deploy` from the repository root to provision the configured PostgreSQL service and write its connection variables to `.env.local`. The backend loads that file automatically and prefers Neon's unpooled connection URL for its long-running async SQLAlchemy process. Environment variables supplied by the host take precedence over local env files. To use local Docker PostgreSQL instead, do not run `neon deploy` and use the local database URL in `backend/.env`.
 
-1. Copy `backend/.env.example` to `backend/.env` and set a secret `JWT_SECRET_KEY` before adding authentication.
+1. Copy `backend/.env.example` to `backend/.env` and set a strong, unique `JWT_SECRET_KEY`.
 2. For local Docker PostgreSQL, start the pgvector service:
 
    ```sh
@@ -53,14 +53,14 @@ The API health check at `http://localhost:8000/health` verifies both the API and
 
 ## Authentication (JWT)
 
-Auth endpoints live under `/auth` and require PostgreSQL to be running:
+Auth endpoints live under `/api/auth` and require PostgreSQL to be running:
 
-- `POST /auth/register` — create an account (`email`, `username`, `password`)
-- `POST /auth/login` — returns a JWT `access_token` (Bearer)
-- `POST /auth/logout` — endpoint for API completeness (stateless JWT; client discards the token)
-- `GET /auth/me` — protected, returns the current user (pass `Authorization: Bearer <token>`)
+- `POST /api/auth/register` — create an account (`email`, `username`, `password`)
+- `POST /api/auth/login` — returns a JWT `access_token` (Bearer)
+- `POST /api/auth/logout` — stateless logout; the client discards its token
+- `GET /api/auth/me` — protected, returns the current user (pass `Authorization: Bearer <token>`)
 
-The frontend redirects to the home page (`/`) after login or registration, and guards `/` and `/tutor` so unauthenticated visitors are sent to `/login`. Passwords are hashed with argon2 and tokens are signed with HS256 using `JWT_SECRET_KEY`.
+The frontend provides `/login` and `/register` pages, redirects to the home page (`/`) after either succeeds, and clears the stored token on logout. Protected application routes require a valid Bearer token. Passwords are hashed with argon2 and tokens are signed with HS256 using `JWT_SECRET_KEY`.
 
 Set `backend/.env` (copy `backend/.env.example`) with a strong `JWT_SECRET_KEY` before running locally.
 

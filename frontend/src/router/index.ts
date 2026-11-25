@@ -15,6 +15,12 @@ const routes = [
     meta: { guest: true },
   },
   {
+    path: "/register",
+    name: "register",
+    component: () => import("@/views/RegisterView.vue"),
+    meta: { guest: true },
+  },
+  {
     path: "/",
     name: "home",
     component: () => import("@/views/ChatView.vue"),

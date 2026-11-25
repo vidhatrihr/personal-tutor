@@ -7,7 +7,7 @@ const router = useRouter()
 
 function handleLogout() {
   auth.logout()
-  router.push("/login")
+  router.replace("/login")
 }
 </script>
 
@@ -32,6 +32,7 @@ function handleLogout() {
           </template>
           <template v-else>
             <router-link class="text-sm font-medium text-moss hover:underline" to="/login">Sign in</router-link>
+            <router-link class="text-sm font-medium text-moss hover:underline" to="/register">Create account</router-link>
           </template>
         </div>
       </div>

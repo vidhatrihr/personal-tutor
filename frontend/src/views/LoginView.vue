@@ -1,34 +1,50 @@
 <script setup lang="ts">
+import { ref } from "vue"
 import { useAuthStore } from "@/stores/auth"
 import { useRouter } from "vue-router"
 
 const auth = useAuthStore()
 const router = useRouter()
+const email = ref("")
+const password = ref("")
+const error = ref("")
+const submitting = ref(false)
 
 async function handleLogin() {
-  // Stub: Phase 1 placeholder. Real login wired separately.
-  await auth.login()
-  router.push("/")
+  error.value = ""
+  submitting.value = true
+  try {
+    await auth.login(email.value, password.value)
+    await router.replace("/")
+  } catch (cause) {
+    error.value = cause instanceof Error ? cause.message : "Unable to sign in."
+  } finally {
+    submitting.value = false
+  }
 }
 </script>
 
 <template>
   <main class="min-h-screen bg-paper text-ink flex items-center justify-center px-5">
     <div class="max-w-md w-full rounded-3xl bg-white p-8 shadow-card">
-      <h1 class="mb-6 text-2xl font-semibold text-center">Sign in (placeholder)</h1>
-      <p class="mb-6 text-sm text-muted">
-        Real JWT login is being built separately. For now, clicking below uses the
-        dev-user seam and takes you straight to the tutor workspace.
-      </p>
-      <button
-        type="button"
-        class="w-full rounded-xl bg-moss px-4 py-3 text-sm font-medium text-white transition hover:bg-moss/90"
-        @click="handleLogin"
-      >
-        Continue as dev user
-      </button>
-      <p class="mt-6 text-center text-xs text-muted">
-        Phase 1 stub — replace with real auth when JWT login is ready.
+      <h1 class="mb-6 text-2xl font-semibold text-center">Sign in</h1>
+      <form class="space-y-4" @submit.prevent="handleLogin">
+        <label class="block text-sm font-medium">
+          Email
+          <input v-model="email" type="email" autocomplete="email" required class="mt-1 w-full rounded-xl border border-black/10 px-3 py-3 outline-none focus:ring-2 focus:ring-moss" />
+        </label>
+        <label class="block text-sm font-medium">
+          Password
+          <input v-model="password" type="password" autocomplete="current-password" required class="mt-1 w-full rounded-xl border border-black/10 px-3 py-3 outline-none focus:ring-2 focus:ring-moss" />
+        </label>
+        <p v-if="error" role="alert" class="text-sm text-red-700">{{ error }}</p>
+        <button type="submit" :disabled="submitting" class="w-full rounded-xl bg-moss px-4 py-3 text-sm font-medium text-white transition hover:bg-moss/90 disabled:opacity-60">
+          {{ submitting ? "Signing in..." : "Sign in" }}
+        </button>
+      </form>
+      <p class="mt-6 text-center text-sm text-muted">
+        New to kindredlearn?
+        <router-link class="font-medium text-moss hover:underline" to="/register">Create an account</router-link>
       </p>
     </div>
   </main>

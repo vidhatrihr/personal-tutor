@@ -9,7 +9,7 @@ PROJECT_ROOT = BACKEND_DIR.parent
 class Settings(BaseSettings):
     database_url: str = "postgresql+asyncpg://tutor:tutor@localhost:5432/tutor"
     database_url_unpooled: str | None = None
-    jwt_secret_key: str = "development-only-change-me"
+    jwt_secret_key: str = "development-only-change-me-use-a-long-random-key"
     access_token_expire_minutes: int = 60 * 24 * 7  # 7 days
     algorithm: str = "HS256"
     llm_provider: str | None = None

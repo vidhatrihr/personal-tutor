@@ -1,10 +1,15 @@
 from typing import Annotated
 
-from fastapi import Depends
-from sqlalchemy import select
+from fastapi import Depends, HTTPException, status
+from fastapi.security import OAuth2PasswordBearer
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.crud.user import get_user_by_email
 from app.database import async_session_factory
 from app.models.user import User
+from app.security import decode_access_token
+
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login", auto_error=False)
 
 
 async def get_db():
@@ -12,29 +17,26 @@ async def get_db():
         yield session
 
 
-async def get_current_user() -> User:
-    """Dev-only auth seam.
+async def get_current_user(
+    token: Annotated[str | None, Depends(oauth2_scheme)],
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> User:
+    unauthorized = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Could not validate credentials",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+    if token is None:
+        raise unauthorized
 
-    Returns (or creates) a hardcoded dev user so protected routes can be
-    developed before real JWT authentication is wired up.
+    email = decode_access_token(token)
+    if email is None:
+        raise unauthorized
 
-    Replace this function with real JWT verification when auth is ready.
-    """
-    async with async_session_factory() as session:
-        result = await session.execute(select(User).where(User.email == "dev@local"))
-        user = result.scalar_one_or_none()
-        if user is None:
-            user = User(
-                email="dev@local",
-                username="dev",
-                hashed_password=None,
-                preferred_language="en",
-                level="beginner",
-            )
-            session.add(user)
-            await session.commit()
-            await session.refresh(user)
-        return user
+    user = await get_user_by_email(db, email)
+    if user is None:
+        raise unauthorized
+    return user
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
