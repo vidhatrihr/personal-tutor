@@ -1,16 +1,16 @@
-from pydantic import BaseModel
-from typing import Optional
 from datetime import datetime
+
+from pydantic import BaseModel
 
 
 class MasteryOut(BaseModel):
     concept_id: int
-    concept_slug: Optional[str] = None
-    concept_name: Optional[str] = None
+    concept_slug: str | None = None
+    concept_name: str | None = None
     score: float
     attempts: int
     correct: int
     classification: str
-    next_review_at: Optional[datetime] = None
+    next_review_at: datetime | None = None
 
     model_config = {"from_attributes": True}

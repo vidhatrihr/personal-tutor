@@ -1,1 +1,0 @@
-It is a well crafted plan for a personal tutor. I have attached to my personal tutor app that I had initiated. Go through the you will understand the tech stacks that I have used. Have also created models but I think right now we need modifications in the models too.

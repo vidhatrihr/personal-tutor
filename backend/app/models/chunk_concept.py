@@ -1,8 +1,13 @@
+from typing import TYPE_CHECKING
 
 import sqlalchemy as sa
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
+
+if TYPE_CHECKING:
+    from app.models.chunk import Chunk
+    from app.models.concept import Concept
 
 
 class ChunkConcept(Base):

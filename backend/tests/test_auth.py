@@ -18,7 +18,9 @@ def auth_users(monkeypatch: pytest.MonkeyPatch):
         return users.get(email)
 
     async def get_user_by_username(_session, username: str):
-        return next((user for user in users.values() if user.username == username), None)
+        return next(
+            (user for user in users.values() if user.username == username), None
+        )
 
     async def create_user(_session, user_in):
         user = SimpleNamespace(

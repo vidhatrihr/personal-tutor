@@ -1,13 +1,13 @@
-from pydantic import BaseModel
-from typing import Optional, List
 from datetime import datetime
+
+from pydantic import BaseModel
 
 
 class MessageOut(BaseModel):
     id: int
     role: str
     content: str
-    citations: Optional[List[dict]] = None
+    citations: list[dict] | None = None
     created_at: datetime
 
     model_config = {"from_attributes": True}
@@ -16,7 +16,7 @@ class MessageOut(BaseModel):
 class MessageCreate(BaseModel):
     role: str
     content: str
-    citations: Optional[List[dict]] = None
+    citations: list[dict] | None = None
 
 
 class ChatSessionOut(BaseModel):

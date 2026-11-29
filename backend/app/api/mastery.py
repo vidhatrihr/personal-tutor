@@ -1,11 +1,9 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_db, get_current_user
+from app.api.deps import CurrentUser, DatabaseSession
 from app.models.concept import Concept
 from app.models.mastery import Mastery
-from app.models.user import User
 from app.schemas.mastery import MasteryOut
 
 router = APIRouter(prefix="/mastery", tags=["mastery"])
@@ -13,12 +11,14 @@ router = APIRouter(prefix="/mastery", tags=["mastery"])
 
 @router.get("", response_model=list[MasteryOut])
 async def get_mastery(
+    current_user: CurrentUser,
+    session: DatabaseSession,
     course_id: int | None = None,
-    current_user: User = Depends(get_current_user),
-    session: AsyncSession = Depends(get_db),
 ):
-    query = select(Mastery, Concept).join(Concept, Mastery.concept_id == Concept.id).where(
-        Mastery.user_id == current_user.id
+    query = (
+        select(Mastery, Concept)
+        .join(Concept, Mastery.concept_id == Concept.id)
+        .where(Mastery.user_id == current_user.id)
     )
     if course_id is not None:
         query = query.where(Concept.course_id == course_id)

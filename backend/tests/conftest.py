@@ -1,12 +1,14 @@
 import os
 
-os.environ.setdefault("DATABASE_URL", "postgresql+asyncpg://tutor:tutor@localhost:5432/tutor")
+os.environ.setdefault(
+    "DATABASE_URL", "postgresql+asyncpg://tutor:tutor@localhost:5432/tutor"
+)
 
-import pytest  # noqa: E402
-from httpx import ASGITransport, AsyncClient  # noqa: E402
+import pytest
+from httpx import ASGITransport, AsyncClient
 
-from app.database import async_session_factory, init_db  # noqa: E402
-from app.main import app  # noqa: E402
+from app.database import async_session_factory, init_db
+from app.main import app
 
 
 @pytest.fixture(scope="session")
@@ -32,4 +34,3 @@ async def clean_users() -> None:
 
         await session.execute(delete(User))
         await session.commit()
-

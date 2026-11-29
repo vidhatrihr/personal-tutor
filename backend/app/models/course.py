@@ -1,9 +1,16 @@
 import datetime
+from typing import TYPE_CHECKING
 
 import sqlalchemy as sa
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
+
+if TYPE_CHECKING:
+    from app.models.chat_session import ChatSession
+    from app.models.concept import Concept
+    from app.models.document import Document
+    from app.models.user import User
 
 
 class Course(Base):

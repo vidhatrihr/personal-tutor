@@ -1,9 +1,15 @@
 import datetime
+from typing import TYPE_CHECKING
 
 import sqlalchemy as sa
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
+
+if TYPE_CHECKING:
+    from app.models.concept import Concept
+    from app.models.question import Question
+    from app.models.user import User
 
 
 class Attempt(Base):
@@ -31,5 +37,7 @@ class Attempt(Base):
     )
 
     user: Mapped["User"] = relationship("User")
-    question: Mapped["Question | None"] = relationship("Question", back_populates="attempts")
+    question: Mapped["Question | None"] = relationship(
+        "Question", back_populates="attempts"
+    )
     concept: Mapped["Concept"] = relationship("Concept")

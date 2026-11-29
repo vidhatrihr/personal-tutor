@@ -1,7 +1,8 @@
 """Unit tests for the mastery service (pure functions, no DB)."""
 
+from datetime import UTC, datetime, timedelta
+
 import pytest
-from datetime import datetime, timedelta, timezone
 
 from app.services.mastery import (
     classify,
@@ -10,7 +11,7 @@ from app.services.mastery import (
     weakest_concepts,
 )
 
-BASE = datetime(2026, 1, 1, tzinfo=timezone.utc)
+BASE = datetime(2026, 1, 1, tzinfo=UTC)
 
 
 class TestUpdateMastery:

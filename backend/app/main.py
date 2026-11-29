@@ -1,9 +1,10 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.auth import router as auth_router
 from app.api.chat import router as chat_router
@@ -11,10 +12,10 @@ from app.api.concepts import router as concepts_router
 from app.api.courses import router as courses_router
 from app.api.mastery import router as mastery_router
 from app.database import async_session_factory, engine
-from app.settings import settings
 
 # Import all models so SQLAlchemy can resolve relationship forward references.
 from app.models import __init__ as _models_init  # noqa: F401
+from app.settings import settings
 
 
 @asynccontextmanager
@@ -48,6 +49,6 @@ async def health() -> dict[str, str]:
         async with async_session_factory() as session:
             await session.execute(text("SELECT 1"))
         db = "ok"
-    except Exception:
+    except SQLAlchemyError:
         db = "error"
     return {"status": "ok", "db": db}

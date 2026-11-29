@@ -1,9 +1,17 @@
 import datetime
+from typing import TYPE_CHECKING
 
 import sqlalchemy as sa
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
+
+if TYPE_CHECKING:
+    from app.models.chunk_concept import ChunkConcept
+    from app.models.concept_prerequisite import ConceptPrerequisite
+    from app.models.course import Course
+    from app.models.mastery import Mastery
+    from app.models.question import Question
 
 
 class Concept(Base):

@@ -1,9 +1,14 @@
 import datetime
+from typing import TYPE_CHECKING
 
 import sqlalchemy as sa
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
+
+if TYPE_CHECKING:
+    from app.models.attempt import Attempt
+    from app.models.concept import Concept
 
 
 class Question(Base):
@@ -21,7 +26,9 @@ class Question(Base):
     answer_key: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
     rubric: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
     difficulty: Mapped[int] = mapped_column(sa.Integer, nullable=False, default=1)
-    is_diagnostic: Mapped[bool] = mapped_column(sa.Boolean, default=False, nullable=False)
+    is_diagnostic: Mapped[bool] = mapped_column(
+        sa.Boolean, default=False, nullable=False
+    )
     created_at: Mapped[datetime.datetime] = mapped_column(
         sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
     )
