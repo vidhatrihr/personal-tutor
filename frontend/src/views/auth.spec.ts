@@ -17,6 +17,7 @@ function createTestRouter() {
       { path: "/", component: { template: "<div>Home</div>" } },
       { path: "/login", component: LoginView },
       { path: "/register", component: RegisterView },
+      { path: "/profile", component: { template: "<div>Profile</div>" } },
     ],
   })
 }
@@ -127,5 +128,20 @@ describe("authentication views", () => {
 
     expect(localStorage.getItem("pt_token")).toBeNull()
     expect(router.currentRoute.value.path).toBe("/login")
+  })
+
+  it("shows Personal Tutor navigation between Home and My Profile", async () => {
+    localStorage.setItem("pt_token", accessToken)
+    const router = createTestRouter()
+    await router.push("/profile")
+    const wrapper = mount(App, {
+      global: { plugins: [createPinia(), router] },
+    })
+
+    expect(wrapper.text()).toContain("Personal Tutor")
+    expect(wrapper.get('a[href="/profile"]').text()).toContain("My Profile")
+    await wrapper.get('a[href="/"]').trigger("click")
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe("/")
   })
 })

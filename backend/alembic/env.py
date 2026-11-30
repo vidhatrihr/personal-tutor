@@ -3,6 +3,7 @@ from logging.config import fileConfig
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from alembic import context
+from app import models as _models  # noqa: F401
 from app.database import Base
 from app.db_url import async_database_url
 from app.settings import settings

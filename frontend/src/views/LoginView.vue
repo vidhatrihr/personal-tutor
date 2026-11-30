@@ -43,7 +43,7 @@ async function handleLogin() {
         </button>
       </form>
       <p class="mt-6 text-center text-sm text-muted">
-        New to kindredlearn?
+        New to Personal Tutor?
         <router-link class="font-medium text-moss hover:underline" to="/register">Create an account</router-link>
       </p>
     </div>

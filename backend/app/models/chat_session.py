@@ -8,6 +8,7 @@ from app.database import Base
 
 if TYPE_CHECKING:
     from app.models.course import Course
+    from app.models.learning_observation import LearningObservation
     from app.models.message import Message
     from app.models.user import User
 
@@ -30,4 +31,7 @@ class ChatSession(Base):
     course: Mapped["Course"] = relationship("Course", back_populates="chat_sessions")
     messages: Mapped[list["Message"]] = relationship(
         "Message", back_populates="session", cascade="all, delete-orphan"
+    )
+    learning_observations: Mapped[list["LearningObservation"]] = relationship(
+        "LearningObservation", back_populates="session"
     )

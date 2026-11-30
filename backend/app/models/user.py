@@ -8,6 +8,8 @@ from app.database import Base
 
 if TYPE_CHECKING:
     from app.models.course import Course
+    from app.models.learning_observation import LearningObservation
+    from app.models.student_profile import StudentProfile
 
 
 class User(Base):
@@ -33,4 +35,13 @@ class User(Base):
 
     courses: Mapped[list["Course"]] = relationship(
         "Course", back_populates="owner", cascade="all, delete-orphan"
+    )
+    student_profile: Mapped["StudentProfile | None"] = relationship(
+        "StudentProfile",
+        back_populates="user",
+        cascade="all, delete-orphan",
+        uselist=False,
+    )
+    learning_observations: Mapped[list["LearningObservation"]] = relationship(
+        "LearningObservation", back_populates="user", cascade="all, delete-orphan"
     )

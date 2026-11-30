@@ -1,9 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue"
-import { useAuthStore } from "@/stores/auth"
 import { useChatStore } from "@/stores/chat"
 import { useCourseStore } from "@/stores/course"
-import { useRouter } from "vue-router"
 import ChatMessage from "@/components/ChatMessage.vue"
 import ChatInput from "@/components/ChatInput.vue"
 import ConceptBadge from "@/components/ConceptBadge.vue"
@@ -11,22 +9,14 @@ import Sidebar from "@/components/Sidebar.vue"
 import { createCourse, listConcepts } from "@/lib/api"
 import type { Course } from "@/types"
 
-const auth = useAuthStore()
 const chat = useChatStore()
 const courseStore = useCourseStore()
-const router = useRouter()
 
 const courseId = ref<number | null>(null)
 const newCourseTitle = ref("")
 const selectedCourse = ref<Course | null>(null)
 
-function handleLogout() {
-  auth.logout()
-  router.replace("/login")
-}
-
 onMounted(async () => {
-  if (!auth.user) await auth.fetchMe()
   await courseStore.loadCourses()
   if (courseStore.courses.length > 0) {
     selectCourse(courseStore.courses[0])
@@ -52,25 +42,6 @@ async function handleCreateCourse() {
 
 <template>
   <main class="min-h-screen bg-paper text-ink">
-    <header class="border-b border-black/5 bg-white/80 backdrop-blur sticky top-0 z-10">
-      <div class="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 sm:px-8">
-        <div class="flex items-center gap-3 font-semibold tracking-tight">
-          <span class="grid h-9 w-9 place-items-center rounded-xl bg-moss text-white">✳</span>
-          <span>kindred<span class="text-moss">learn</span></span>
-        </div>
-        <div class="flex items-center gap-4">
-          <template v-if="auth.isAuthenticated">
-            <span class="hidden text-sm text-muted sm:inline">Hi, {{ auth.user?.username }}</span>
-            <button class="rounded-xl bg-moss px-4 py-2 text-sm font-medium text-white transition hover:bg-moss/90" @click="handleLogout">Logout</button>
-          </template>
-          <template v-else>
-            <a class="text-sm font-medium text-moss hover:underline" href="/login">Sign in</a>
-            <a class="ml-3 rounded-xl bg-moss px-4 py-2 text-sm font-medium text-white transition hover:bg-moss/90" href="/register">Create account</a>
-          </template>
-        </div>
-      </div>
-    </header>
-
     <div class="mx-auto grid max-w-7xl gap-6 px-5 py-8 sm:px-8 lg:grid-cols-[250px_minmax(0,1fr)_300px]">
       <Sidebar />
 

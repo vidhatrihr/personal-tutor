@@ -22,6 +22,9 @@ export interface Course {
   id: number
   title: string
   description?: string
+  grade_level?: string | null
+  subject?: string | null
+  curriculum_board?: string | null
   owner_id: number
   created_at: string
 }
@@ -32,6 +35,8 @@ export interface Concept {
   slug: string
   name: string
   description?: string
+  skill_category?: string | null
+  learning_objective?: string | null
   difficulty: number
   order_index: number
   prerequisites: string[]
@@ -46,5 +51,67 @@ export interface MasteryOut {
   correct: number
   classification: string
   next_review_at?: string
+}
+
+export interface StudentProfile {
+  username: string
+  preferred_language: string
+  grade_level: string | null
+  age_band: string | null
+  curriculum_board: string | null
+  interests: string[]
+  learning_goals: string[]
+  accessibility_preferences: Record<string, unknown>
+}
+
+export interface StudentProfileUpdate {
+  preferred_language: string
+  grade_level: string | null
+  age_band: string | null
+  curriculum_board: string | null
+  interests: string[]
+  learning_goals: string[]
+}
+
+export interface LearningObservation {
+  id: number
+  course_id: number | null
+  concept_id: number | null
+  session_id: number | null
+  teaching_approach:
+    | "worked_example"
+    | "socratic_questioning"
+    | "concrete_to_abstract"
+    | "scaffolding"
+    | "retrieval_practice"
+    | "metacognition"
+    | "visual_explanation"
+    | "practical_activity"
+    | "verbal_explanation"
+  evidence_type:
+    | "answer_accuracy"
+    | "hint_usage"
+    | "independent_completion"
+    | "student_feedback"
+    | "activity_completion"
+    | "explanation_quality"
+  outcome_score: number | null
+  hints_used: number
+  independent_success: boolean
+  helpfulness_feedback: string | null
+  observation_metadata: Record<string, unknown> | null
+  created_at: string
+}
+
+export interface LearningObservationSummary {
+  observation_count: number
+  independent_success_count: number
+  average_hints_used: number
+  teaching_approaches_that_helped: LearningObservation["teaching_approach"][]
+}
+
+export interface LearningObservationsResponse {
+  observations: LearningObservation[]
+  summary: LearningObservationSummary
 }
 

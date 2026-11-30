@@ -7,9 +7,11 @@ from app.models import (  # noqa: F401
     concept_prerequisite,
     course,
     document,
+    learning_observation,
     mastery,
     message,
     misconception,
     question,
+    student_profile,
     user,
 )

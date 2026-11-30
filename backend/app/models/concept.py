@@ -10,6 +10,7 @@ if TYPE_CHECKING:
     from app.models.chunk_concept import ChunkConcept
     from app.models.concept_prerequisite import ConceptPrerequisite
     from app.models.course import Course
+    from app.models.learning_observation import LearningObservation
     from app.models.mastery import Mastery
     from app.models.question import Question
 
@@ -24,6 +25,8 @@ class Concept(Base):
     slug: Mapped[str] = mapped_column(sa.String(100), nullable=False, index=True)
     name: Mapped[str] = mapped_column(sa.String(200), nullable=False)
     description: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
+    skill_category: Mapped[str | None] = mapped_column(sa.String(100), nullable=True)
+    learning_objective: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
     difficulty: Mapped[int] = mapped_column(sa.Integer, nullable=False, default=1)
     order_index: Mapped[int] = mapped_column(sa.Integer, nullable=False, default=0)
     created_at: Mapped[datetime.datetime] = mapped_column(
@@ -53,4 +56,7 @@ class Concept(Base):
     )
     chunk_links: Mapped[list["ChunkConcept"]] = relationship(
         "ChunkConcept", back_populates="concept", cascade="all, delete-orphan"
+    )
+    learning_observations: Mapped[list["LearningObservation"]] = relationship(
+        "LearningObservation", back_populates="concept"
     )

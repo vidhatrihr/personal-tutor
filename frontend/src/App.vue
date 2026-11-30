@@ -17,12 +17,24 @@ function handleLogout() {
       <div class="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 sm:px-8">
         <router-link class="flex items-center gap-3 font-semibold tracking-tight" to="/">
           <span class="grid h-9 w-9 place-items-center rounded-xl bg-moss text-white">✳</span>
-          <span>kindred<span class="text-moss">learn</span></span>
+          <span>Personal Tutor</span>
         </router-link>
 
-        <div class="flex items-center gap-3">
+        <nav class="flex items-center gap-3" aria-label="Primary navigation">
           <template v-if="auth.isAuthenticated">
-            <span class="hidden text-sm text-muted sm:inline">Hi, {{ auth.user?.username }}</span>
+            <span v-if="auth.user" class="hidden text-sm text-muted sm:inline">Hi, {{ auth.user.username }}</span>
+            <router-link
+              class="rounded-xl border border-moss/20 px-4 py-2 text-sm font-medium text-moss transition hover:bg-sage/30"
+              to="/"
+            >
+              Home
+            </router-link>
+            <router-link
+              class="rounded-xl border border-moss/20 px-4 py-2 text-sm font-medium text-moss transition hover:bg-sage/30"
+              to="/profile"
+            >
+              My Profile
+            </router-link>
             <button
               class="rounded-xl bg-moss px-4 py-2 text-sm font-medium text-white transition hover:bg-moss/90"
               @click="handleLogout"
@@ -34,7 +46,7 @@ function handleLogout() {
             <router-link class="text-sm font-medium text-moss hover:underline" to="/login">Sign in</router-link>
             <router-link class="text-sm font-medium text-moss hover:underline" to="/register">Create account</router-link>
           </template>
-        </div>
+        </nav>
       </div>
     </header>
 

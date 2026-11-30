@@ -17,6 +17,9 @@ async def create_course(
     course = Course(
         title=course_in.title,
         description=course_in.description,
+        grade_level=course_in.grade_level,
+        subject=course_in.subject,
+        curriculum_board=course_in.curriculum_board,
         owner_id=current_user.id,
     )
     session.add(course)

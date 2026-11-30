@@ -1,3 +1,10 @@
+import type {
+  LearningObservationsResponse,
+  MasteryOut,
+  StudentProfile,
+  StudentProfileUpdate,
+} from "@/types"
+
 const TOKEN_KEY = "pt_token"
 
 export interface AuthToken {
@@ -45,8 +52,11 @@ export function getCurrentUser(): Promise<{
 }
 
 async function request(path: string, init: RequestInit = {}): Promise<Response> {
-  const base = import.meta.env.VITE_API_URL ?? ""
-  const url = base ? `${base}${path}` : `/api${path}`
+  const base = (import.meta.env.VITE_API_URL ?? "").replace(/\/+$/, "")
+  const apiPath = path.startsWith("/") ? path : `/${path}`
+  const url = base
+    ? `${base}${base.endsWith("/api") ? "" : "/api"}${apiPath}`
+    : `/api${apiPath}`
   const token = getToken()
   const headers: Record<string, string> = {}
   if (token) headers.Authorization = `Bearer ${token}`
@@ -86,11 +96,17 @@ export async function json<T = unknown>(
 
 /* ---------- Courses ---------- */
 export async function listCourses(): Promise<any[]> {
-  return json("/api/courses")
+  return json("/courses")
 }
 
-export async function createCourse(data: { title: string; description?: string }) {
-  return json("/api/courses", {
+export async function createCourse(data: {
+  title: string
+  description?: string
+  grade_level?: string | null
+  subject?: string | null
+  curriculum_board?: string | null
+}) {
+  return json("/courses", {
     method: "POST",
     body: JSON.stringify(data),
     headers: { "Content-Type": "application/json" },
@@ -98,12 +114,12 @@ export async function createCourse(data: { title: string; description?: string }
 }
 
 export async function getCourse(id: number) {
-  return json(`/api/courses/${id}`)
+  return json(`/courses/${id}`)
 }
 
 /* ---------- Concepts ---------- */
 export async function listConcepts(courseId: number): Promise<any[]> {
-  return json(`/api/courses/${courseId}/concepts`)
+  return json(`/courses/${courseId}/concepts`)
 }
 
 export async function createConcept(
@@ -112,11 +128,13 @@ export async function createConcept(
     slug: string
     name: string
     description?: string
+    skill_category?: string | null
+    learning_objective?: string | null
     difficulty?: number
     order_index?: number
   }
 ) {
-  return json(`/api/courses/${courseId}/concepts`, {
+  return json(`/courses/${courseId}/concepts`, {
     method: "POST",
     body: JSON.stringify(data),
     headers: { "Content-Type": "application/json" },
@@ -124,14 +142,14 @@ export async function createConcept(
 }
 
 /* ---------- Mastery ---------- */
-export async function getMastery(courseId?: number): Promise<any[]> {
+export async function getMastery(courseId?: number): Promise<MasteryOut[]> {
   const qs = courseId ? `?course_id=${courseId}` : ""
-  return json(`/api/mastery${qs}`)
+  return json(`/mastery${qs}`)
 }
 
 /* ---------- Chat ---------- */
 export async function createChatSession(courseId: number): Promise<any> {
-  return json("/api/chat/sessions", {
+  return json("/chat/sessions", {
     method: "POST",
     body: JSON.stringify({ course_id: courseId }),
     headers: { "Content-Type": "application/json" },
@@ -139,16 +157,33 @@ export async function createChatSession(courseId: number): Promise<any> {
 }
 
 export async function listChatMessages(sessionId: number): Promise<any[]> {
-  return json(`/api/chat/sessions/${sessionId}/messages`)
+  return json(`/chat/sessions/${sessionId}/messages`)
 }
 
 export async function createChatMessage(
   sessionId: number,
   data: { role: string; content: string; citations?: any[] }
 ): Promise<any> {
-  return json(`/api/chat/sessions/${sessionId}/messages`, {
+  return json(`/chat/sessions/${sessionId}/messages`, {
     method: "POST",
     body: JSON.stringify(data),
     headers: { "Content-Type": "application/json" },
   })
+}
+
+/* ---------- Student profile ---------- */
+export function getProfile(): Promise<StudentProfile> {
+  return json("/profile")
+}
+
+export function updateProfile(data: StudentProfileUpdate): Promise<StudentProfile> {
+  return json("/profile", {
+    method: "PUT",
+    body: JSON.stringify(data),
+    headers: { "Content-Type": "application/json" },
+  })
+}
+
+export function getLearningObservations(): Promise<LearningObservationsResponse> {
+  return json("/profile/learning-observations")
 }

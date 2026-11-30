@@ -6,6 +6,9 @@ from pydantic import BaseModel, Field
 class CourseBase(BaseModel):
     title: str = Field(min_length=1, max_length=200)
     description: str | None = None
+    grade_level: str | None = Field(default=None, max_length=50)
+    subject: str | None = Field(default=None, max_length=100)
+    curriculum_board: str | None = Field(default=None, max_length=100)
 
 
 class CourseCreate(CourseBase):
@@ -24,6 +27,8 @@ class ConceptBase(BaseModel):
     slug: str = Field(min_length=1, max_length=100)
     name: str = Field(min_length=1, max_length=200)
     description: str | None = None
+    skill_category: str | None = Field(default=None, max_length=100)
+    learning_objective: str | None = None
     difficulty: int = Field(default=1, ge=1, le=5)
     order_index: int = Field(default=0, ge=0)
 
