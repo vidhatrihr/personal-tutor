@@ -25,7 +25,7 @@ function handleLogout() {
             <span v-if="auth.user" class="hidden text-sm text-muted sm:inline">Hi, {{ auth.user.username }}</span>
             <router-link
               class="rounded-xl border border-moss/20 px-4 py-2 text-sm font-medium text-moss transition hover:bg-sage/30"
-              to="/"
+              to="/chat"
             >
               Home
             </router-link>

@@ -24,6 +24,7 @@ class Message(Base):
     )  # user / assistant / system
     content: Mapped[str] = mapped_column(sa.Text, nullable=False)
     citations: Mapped[list[dict] | None] = mapped_column(sa.JSON, nullable=True)
+    response_metadata: Mapped[dict | None] = mapped_column(sa.JSON, nullable=True)
     created_at: Mapped[datetime.datetime] = mapped_column(
         sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
     )

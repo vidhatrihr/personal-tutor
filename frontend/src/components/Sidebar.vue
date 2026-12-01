@@ -13,7 +13,20 @@ const loading = courseStore.loading
 
 function selectCourse(course: Course) {
   courseStore.loadConcepts(course.id)
-  router.push("/")
+  router.push("/chat")
+}
+
+async function newChat() {
+  const course = courses[0]
+  if (!course) return
+  await chatStore.createSession(course.id)
+  await chatStore.loadSessions()
+  router.push("/chat")
+}
+
+async function openSession(sessionId: number) {
+  await chatStore.loadMessages(sessionId)
+  router.push("/chat")
 }
 </script>
 
@@ -38,6 +51,12 @@ function selectCourse(course: Course) {
 
     <section class="space-y-3">
       <p class="text-xs font-medium text-muted uppercase tracking-wider">Sessions</p>
+      <button
+        class="w-full rounded-xl bg-moss px-3 py-2 text-sm font-medium text-white"
+        @click="newChat"
+      >
+        + New chat
+      </button>
       <div v-if="chatStore.sessions.length === 0" class="text-xs text-muted text-center py-4">
         No sessions yet. Start a conversation.
       </div>
@@ -46,10 +65,11 @@ function selectCourse(course: Course) {
           v-for="session in chatStore.sessions"
           :key="session.id"
           class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-left transition hover:bg-sage/50"
-          @click="router.push('/')"
+          :class="chatStore.currentSession?.id === session.id ? 'bg-sage/60' : ''"
+          @click="openSession(session.id)"
         >
-          <span class="text-sm truncate">Session {{ session.id }}</span>
-          <span class="text-[10px] text-muted">{{ session.created_at.slice(5, 10) }}</span>
+          <span class="max-w-[150px] truncate text-sm">{{ session.title || `Conversation ${session.id}` }}</span>
+          <span class="text-[10px] text-muted">{{ (session.last_message_at || session.updated_at).slice(5, 10) }}</span>
         </button>
       </div>
     </section>

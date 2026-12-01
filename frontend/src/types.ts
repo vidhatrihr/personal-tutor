@@ -9,13 +9,29 @@ export interface Message {
   role: "user" | "assistant" | "system"
   content: string
   citations?: any[]
+  response_metadata?: {
+    response_type?: "message" | "question" | "hint" | "assessment" | "activity" | "feedback"
+    teaching_approach?: string
+    hint_level?: number
+    competency?: string
+    question?: string
+    activity_type?: string
+    activity_payload?: Record<string, unknown>
+    assessment_result?: Record<string, unknown>
+    feedback?: string
+    next_action?: string
+  } | null
   created_at: string
 }
 
 export interface ChatSession {
   id: number
   course_id: number
+  title?: string | null
+  is_archived?: boolean
   created_at: string
+  updated_at: string
+  last_message_at?: string | null
 }
 
 export interface Course {

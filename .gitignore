@@ -14,4 +14,4 @@ dist/
 .DS_Store
 .neon
 .env.local
-prompts/
+prompt-drafts/

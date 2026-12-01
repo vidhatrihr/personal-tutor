@@ -27,7 +27,16 @@ function renderMarkdown(text: string) {
       "
     >
       <span v-if="message.role === 'assistant'" class="text-xs text-opacity-60 uppercase tracking-wider mb-1 block">tutor</span>
+      <span v-if="message.role === 'assistant' && message.response_metadata?.feedback" class="mb-2 block rounded-lg bg-white/60 px-2 py-1 text-xs">
+        {{ message.response_metadata.feedback }}
+      </span>
       <span v-html="renderMarkdown(message.content)" />
+      <div v-if="message.response_metadata?.hint_level !== undefined" class="mt-2 text-[10px] uppercase tracking-wider text-opacity-70">
+        Hint level {{ message.response_metadata.hint_level }}
+      </div>
+      <div v-if="message.response_metadata?.assessment_result" class="mt-2 rounded-lg border border-moss/20 bg-white/50 px-2 py-1 text-xs">
+        Assessment: {{ String(message.response_metadata.assessment_result.score ?? "") }}
+      </div>
       <div
         v-if="message.citations && message.citations.length"
         class="mt-2 text-[10px] text-opacity-70 border-t border-black/20 pt-1"

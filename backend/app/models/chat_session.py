@@ -26,6 +26,19 @@ class ChatSession(Base):
     created_at: Mapped[datetime.datetime] = mapped_column(
         sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
     )
+    title: Mapped[str | None] = mapped_column(sa.String(120), nullable=True)
+    updated_at: Mapped[datetime.datetime] = mapped_column(
+        sa.DateTime(timezone=True),
+        server_default=sa.func.now(),
+        onupdate=sa.func.now(),
+        nullable=False,
+    )
+    last_message_at: Mapped[datetime.datetime | None] = mapped_column(
+        sa.DateTime(timezone=True), nullable=True
+    )
+    is_archived: Mapped[bool] = mapped_column(
+        sa.Boolean, default=False, server_default=sa.false(), nullable=False
+    )
 
     user: Mapped["User"] = relationship("User")
     course: Mapped["Course"] = relationship("Course", back_populates="chat_sessions")

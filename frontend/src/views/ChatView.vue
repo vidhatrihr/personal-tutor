@@ -6,20 +6,23 @@ import ChatMessage from "@/components/ChatMessage.vue"
 import ChatInput from "@/components/ChatInput.vue"
 import ConceptBadge from "@/components/ConceptBadge.vue"
 import Sidebar from "@/components/Sidebar.vue"
-import { createCourse, listConcepts } from "@/lib/api"
+import { listConcepts } from "@/lib/api"
 import type { Course } from "@/types"
 
 const chat = useChatStore()
 const courseStore = useCourseStore()
 
 const courseId = ref<number | null>(null)
-const newCourseTitle = ref("")
 const selectedCourse = ref<Course | null>(null)
 
 onMounted(async () => {
   await courseStore.loadCourses()
+  await chat.loadSessions()
   if (courseStore.courses.length > 0) {
-    selectCourse(courseStore.courses[0])
+    await selectCourse(courseStore.courses[0])
+  }
+  if (!chat.currentSession && chat.sessions.length > 0) {
+    await chat.loadMessages(chat.sessions[0].id)
   }
 })
 
@@ -27,16 +30,11 @@ async function selectCourse(c: Course) {
   selectedCourse.value = c
   courseId.value = c.id
   courseStore.concepts = await listConcepts(c.id)
-  await chat.createSession(c.id)
-}
-
-async function handleCreateCourse() {
-  const title = newCourseTitle.value.trim()
-  if (!title) return
-  const created: Course = await createCourse({ title }) as Course
-  await courseStore.loadCourses()
-  selectCourse(created)
-  newCourseTitle.value = ""
+  if (chat.sessions.length === 0) {
+    await chat.createSession(c.id)
+  } else {
+    await chat.loadSessions()
+  }
 }
 </script>
 
@@ -51,13 +49,14 @@ async function handleCreateCourse() {
             <p class="text-sm font-medium text-moss uppercase tracking-wider">Your personal tutor</p>
             <h1 class="text-xl font-semibold tracking-tight">{{ selectedCourse?.title || "Select a course" }}</h1>
           </div>
-          <div class="flex items-center gap-2">
-            <input v-model="newCourseTitle" type="text" placeholder="New course title" class="rounded-xl border border-black/10 px-3 py-2 text-sm focus:ring-2 focus:ring-moss outline-none" @keydown.enter="handleCreateCourse" />
-            <button class="rounded-xl bg-moss px-4 py-2 text-sm font-medium text-white transition hover:bg-moss/90" @click="handleCreateCourse" :disabled="!newCourseTitle.trim()">Create</button>
-          </div>
         </div>
 
+        <p v-if="chat.error" class="mb-3 rounded-xl bg-red-50 px-4 py-2 text-sm text-red-700" role="alert">
+          {{ chat.error }}
+        </p>
+
         <div class="flex-1 overflow-y-auto space-y-5 pb-4" aria-live="polite">
+          <p v-if="chat.loading" class="text-center text-muted py-4" role="status">Tutor is thinking...</p>
           <div v-if="chat.messages.length === 0" class="text-center text-muted py-10">
             <p>Start a conversation with your tutor.</p>
           </div>

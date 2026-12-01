@@ -4,6 +4,7 @@ import {
   createChatSession,
   createChatMessage,
   listChatMessages,
+  listChatSessions,
 } from "@/lib/api"
 import type { ChatSession, Message } from "@/types"
 
@@ -12,6 +13,21 @@ export const useChatStore = defineStore("chat", () => {
   const currentSession = ref<ChatSession | null>(null)
   const messages = ref<Message[]>([])
   const loading = ref(false)
+  const error = ref("")
+
+  async function loadSessions() {
+    loading.value = true
+    error.value = ""
+    try {
+      sessions.value = await listChatSessions()
+      return sessions.value
+    } catch (requestError) {
+      error.value = requestError instanceof Error ? requestError.message : "Unable to load chats"
+      return []
+    } finally {
+      loading.value = false
+    }
+  }
 
   async function createSession(courseId: number) {
     loading.value = true
@@ -30,6 +46,10 @@ export const useChatStore = defineStore("chat", () => {
     loading.value = true
     try {
       messages.value = await listChatMessages(sessionId)
+      currentSession.value = sessions.value.find((session) => session.id === sessionId) ?? null
+      error.value = ""
+    } catch (requestError) {
+      error.value = requestError instanceof Error ? requestError.message : "Unable to load messages"
     } finally {
       loading.value = false
     }
@@ -53,6 +73,16 @@ export const useChatStore = defineStore("chat", () => {
         content,
       })
       messages.value.push(reply)
+      if (!currentSession.value.title) {
+        const words = content.trim().split(/\s+/).slice(0, 8).join(" ")
+        currentSession.value.title = words.length > 120 ? `${words.slice(0, 117)}...` : words
+      }
+      currentSession.value.last_message_at = reply.created_at
+      currentSession.value.updated_at = reply.created_at
+      error.value = ""
+    } catch (requestError) {
+      messages.value = messages.value.filter((message) => message.id !== -1)
+      error.value = requestError instanceof Error ? requestError.message : "Unable to send message"
     } finally {
       loading.value = false
     }
@@ -63,5 +93,16 @@ export const useChatStore = defineStore("chat", () => {
     messages.value = []
   }
 
-  return { sessions, currentSession, messages, loading, createSession, loadMessages, sendMessage, setCurrentSession }
+  return {
+    sessions,
+    currentSession,
+    messages,
+    loading,
+    error,
+    loadSessions,
+    createSession,
+    loadMessages,
+    sendMessage,
+    setCurrentSession,
+  }
 })

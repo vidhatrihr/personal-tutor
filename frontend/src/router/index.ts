@@ -21,10 +21,14 @@ const routes = [
     meta: { guest: true },
   },
   {
-    path: "/",
-    name: "home",
+    path: "/chat",
+    name: "chat",
     component: () => import("@/views/ChatView.vue"),
     meta: { requiresAuth: true },
+  },
+  {
+    path: "/",
+    redirect: "/chat",
   },
   {
     path: "/diagnostic",

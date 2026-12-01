@@ -53,7 +53,8 @@ export function getCurrentUser(): Promise<{
 
 async function request(path: string, init: RequestInit = {}): Promise<Response> {
   const base = (import.meta.env.VITE_API_URL ?? "").replace(/\/+$/, "")
-  const apiPath = path.startsWith("/") ? path : `/${path}`
+  let apiPath = path.startsWith("/") ? path : `/${path}`
+  if (apiPath.startsWith("/api/")) apiPath = apiPath.slice(4)
   const url = base
     ? `${base}${base.endsWith("/api") ? "" : "/api"}${apiPath}`
     : `/api${apiPath}`
@@ -158,6 +159,10 @@ export async function createChatSession(courseId: number): Promise<any> {
 
 export async function listChatMessages(sessionId: number): Promise<any[]> {
   return json(`/chat/sessions/${sessionId}/messages`)
+}
+
+export async function listChatSessions(): Promise<import("@/types").ChatSession[]> {
+  return json("/chat/sessions")
 }
 
 export async function createChatMessage(
