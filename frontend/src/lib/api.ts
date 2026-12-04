@@ -1,5 +1,10 @@
 import type {
   LearningObservationsResponse,
+  CuriosityCard,
+  HumanValuesScenario,
+  ActivityAttempt,
+  MyAchievementsOut,
+  RewardSummaryOut,
   MasteryOut,
   StudentProfile,
   StudentProfileUpdate,
@@ -52,7 +57,9 @@ export function getCurrentUser(): Promise<{
 }
 
 async function request(path: string, init: RequestInit = {}): Promise<Response> {
-  const base = (import.meta.env.VITE_API_URL ?? "").replace(/\/+$/, "")
+  const base = import.meta.env.DEV
+    ? ""
+    : (import.meta.env.VITE_API_URL ?? "").replace(/\/+$/, "")
   let apiPath = path.startsWith("/") ? path : `/${path}`
   if (apiPath.startsWith("/api/")) apiPath = apiPath.slice(4)
   const url = base
@@ -149,10 +156,10 @@ export async function getMastery(courseId?: number): Promise<MasteryOut[]> {
 }
 
 /* ---------- Chat ---------- */
-export async function createChatSession(courseId: number): Promise<any> {
+export async function createChatSession(courseId: number, title?: string): Promise<any> {
   return json("/chat/sessions", {
     method: "POST",
-    body: JSON.stringify({ course_id: courseId }),
+    body: JSON.stringify({ course_id: courseId, title }),
     headers: { "Content-Type": "application/json" },
   })
 }
@@ -163,6 +170,18 @@ export async function listChatMessages(sessionId: number): Promise<any[]> {
 
 export async function listChatSessions(): Promise<import("@/types").ChatSession[]> {
   return json("/chat/sessions")
+}
+
+export function renameChatSession(sessionId: number, title: string): Promise<import("@/types").ChatSession> {
+  return json(`/chat/sessions/${sessionId}`, {
+    method: "PATCH",
+    body: JSON.stringify({ title }),
+    headers: { "Content-Type": "application/json" },
+  })
+}
+
+export function deleteChatSession(sessionId: number): Promise<void> {
+  return json(`/chat/sessions/${sessionId}`, { method: "DELETE" })
 }
 
 export async function createChatMessage(
@@ -191,4 +210,52 @@ export function updateProfile(data: StudentProfileUpdate): Promise<StudentProfil
 
 export function getLearningObservations(): Promise<LearningObservationsResponse> {
   return json("/profile/learning-observations")
+}
+
+/* ---------- Student discovery ---------- */
+export function getCuriosityCards(): Promise<CuriosityCard[]> {
+  return json("/curiosity")
+}
+
+export function getHumanValuesScenarios(): Promise<HumanValuesScenario[]> {
+  return json("/human-values/scenarios")
+}
+
+export function saveActivityAttempt(data: {
+  activity_type: string
+  activity_key: string
+  response_data?: Record<string, unknown>
+  score?: number | null
+  completed: boolean
+  reflection?: string | null
+}): Promise<ActivityAttempt> {
+  return json("/activity-attempts", {
+    method: "POST",
+    body: JSON.stringify(data),
+    headers: { "Content-Type": "application/json" },
+  })
+}
+
+export function getActivityAttempts(): Promise<ActivityAttempt[]> {
+  return json("/activity-attempts")
+}
+
+export function discussHumanValues(data: {
+  scenario_id: string
+  response: string
+  history?: Array<{ role: string; content: string }>
+}): Promise<{ message: string; question: string | null; teaching_approach: string; feedback: string | null }> {
+  return json("/human-values/discuss", {
+    method: "POST",
+    body: JSON.stringify(data),
+    headers: { "Content-Type": "application/json" },
+  })
+}
+
+export function getMyAchievements(): Promise<MyAchievementsOut> {
+  return json("/achievements/my")
+}
+
+export function getRewardSummary(): Promise<RewardSummaryOut> {
+  return json("/rewards/summary")
 }

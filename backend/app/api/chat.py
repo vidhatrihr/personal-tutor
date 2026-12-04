@@ -21,10 +21,16 @@ from app.prompts.tutoring import BASE_TUTOR_PROMPT, STRATEGY_PROMPTS
 from app.schemas.chat import (
     ChatSessionCreate,
     ChatSessionOut,
+    ChatSessionRename,
     MessageCreate,
     MessageOut,
+    TutorResponse,
 )
-from app.services.llm.groq_service import GroqError, GroqTutorService
+from app.services.llm.groq_service import (
+    PARSE_FALLBACK_FEEDBACK,
+    GroqError,
+    GroqTutorService,
+)
 from app.services.mastery import next_review_at, update_mastery
 
 router = APIRouter(prefix="/chat", tags=["chat"])
@@ -100,6 +106,7 @@ async def list_sessions(current_user: CurrentUser, db: DatabaseSession):
     result = await db.execute(
         select(ChatSession)
         .where(ChatSession.user_id == current_user.id, ChatSession.is_archived.is_(False))
+        .where(ChatSession.messages.any())
         .order_by(ChatSession.last_message_at.desc().nullslast(), ChatSession.updated_at.desc())
     )
     return result.scalars().all()
@@ -127,6 +134,31 @@ async def create_session(
     await db.commit()
     await db.refresh(session)
     return session
+
+
+@router.patch("/sessions/{session_id}", response_model=ChatSessionOut)
+async def rename_session(
+    session_id: int,
+    session_in: ChatSessionRename,
+    current_user: CurrentUser,
+    db: DatabaseSession,
+):
+    session = await _owned_session(db, session_id, current_user.id)
+    session.title = session_in.title
+    await db.commit()
+    await db.refresh(session)
+    return session
+
+
+@router.delete("/sessions/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_session(
+    session_id: int,
+    current_user: CurrentUser,
+    db: DatabaseSession,
+):
+    session = await _owned_session(db, session_id, current_user.id)
+    session.is_archived = True
+    await db.commit()
 
 
 @router.get("/sessions/{session_id}/messages", response_model=list[MessageOut])
@@ -240,8 +272,27 @@ def _safe_arithmetic_answer(question: str, student_answer: str) -> bool | None:
         return None
     numbers = re.findall(r"-?\d+(?:\.\d+)?", student_answer)
     if not numbers:
-        return False
+        return None
     return abs(float(numbers[-1]) - float(result)) < 1e-9
+
+
+def _recover_unparsed_arithmetic_response(
+    tutor: TutorResponse,
+    arithmetic_result: bool | None,
+) -> TutorResponse:
+    if tutor.feedback != PARSE_FALLBACK_FEEDBACK or arithmetic_result is None:
+        return tutor
+
+    tutor.response_type = "feedback"
+    tutor.message = (
+        "That's right! You got it. How did you work it out?"
+        if arithmetic_result
+        else "Not quite yet. Let's break the calculation into smaller steps. What could you work out first?"
+    )
+    tutor.question = "How did you work it out?" if arithmetic_result else "What could you work out first?"
+    tutor.feedback = "Your answer is correct." if arithmetic_result else "Let's try another strategy."
+    tutor.next_action = "continue"
+    return tutor
 
 
 def _hint_level(context: dict[str, Any], content: str) -> int:
@@ -301,14 +352,31 @@ async def create_message(
         approaches.append("scaffolding")
     strategy = "\n".join(STRATEGY_PROMPTS[name] for name in approaches)
 
-    system_prompt = (
-        BASE_TUTOR_PROMPT
-        + "\nTeaching strategy instructions:\n"
-        + strategy
-        + "\nStudent and learning context:\n"
-        + str(context)
-        + f"\nCurrent concept: {selected_concept}\nRequested hint level: {requested_hint}"
+    is_human_values = message_in.content.startswith("[Human Values reflection]") or any(
+        item["role"] == "user"
+        and item["content"].startswith("[Human Values reflection]")
+        for item in context["history"]
     )
+    if is_human_values:
+        system_prompt = (
+            "You are a warm, age-appropriate Human Values tutor for a Grade 5 student. "
+            "Continue from the student's reflection. Acknowledge their perspective without judgment, "
+            "then ask one gentle Socratic question about feelings, impact, fairness, or responsibility. "
+            "Do not give a single 'correct' moral answer or switch to mathematics."
+            "\nTeaching strategy instructions:\n"
+            + STRATEGY_PROMPTS["socratic_questioning"]
+            + "\nStudent and learning context:\n"
+            + str(context)
+        )
+    else:
+        system_prompt = (
+            BASE_TUTOR_PROMPT
+            + "\nTeaching strategy instructions:\n"
+            + strategy
+            + "\nStudent and learning context:\n"
+            + str(context)
+            + f"\nCurrent concept: {selected_concept}\nRequested hint level: {requested_hint}"
+        )
     history = [
         {"role": item["role"], "content": item["content"]}
         for item in context["history"]
@@ -320,6 +388,14 @@ async def create_message(
     except GroqError as exc:
         await db.rollback()
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
+
+    previous_assistant = next(
+        (item for item in reversed(context["history"]) if item["role"] == "assistant"),
+        None,
+    )
+    previous_question = previous_assistant["content"] if previous_assistant else ""
+    arithmetic_result = _safe_arithmetic_answer(previous_question, message_in.content)
+    tutor = _recover_unparsed_arithmetic_response(tutor, arithmetic_result)
 
     if tutor.hint_level != requested_hint:
         tutor.hint_level = requested_hint
@@ -342,12 +418,6 @@ async def create_message(
     )
     concept = concept_result.scalar_one_or_none()
     if concept:
-        previous_assistant = next(
-            (item for item in reversed(context["history"]) if item["role"] == "assistant"),
-            None,
-        )
-        previous_question = previous_assistant["content"] if previous_assistant else ""
-        arithmetic_result = _safe_arithmetic_answer(previous_question, message_in.content)
         assessment = tutor.assessment_result or {}
         score = assessment.get("score")
         if arithmetic_result is not None:

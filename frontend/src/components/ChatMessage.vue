@@ -3,6 +3,7 @@ import type { Message } from "@/types"
 import MarkdownIt from "markdown-it"
 
 const md = new MarkdownIt()
+const canSpeak = typeof window !== "undefined" && "speechSynthesis" in window
 
 const props = defineProps<{
   message: Message
@@ -10,6 +11,16 @@ const props = defineProps<{
 
 function renderMarkdown(text: string) {
   return md.renderInline(text)
+}
+
+function readAloud() {
+  if (!("speechSynthesis" in window)) return
+  window.speechSynthesis.cancel()
+  window.speechSynthesis.speak(new SpeechSynthesisUtterance(props.message.content))
+}
+
+function stopSpeech() {
+  if ("speechSynthesis" in window) window.speechSynthesis.cancel()
 }
 </script>
 
@@ -31,6 +42,10 @@ function renderMarkdown(text: string) {
         {{ message.response_metadata.feedback }}
       </span>
       <span v-html="renderMarkdown(message.content)" />
+      <div v-if="message.role === 'assistant' && canSpeak" class="mt-3 flex gap-2">
+        <button type="button" class="text-[11px] font-semibold underline" @click="readAloud">Read aloud</button>
+        <button type="button" class="text-[11px] font-semibold underline" @click="stopSpeech">Stop</button>
+      </div>
       <div v-if="message.response_metadata?.hint_level !== undefined" class="mt-2 text-[10px] uppercase tracking-wider text-opacity-70">
         Hint level {{ message.response_metadata.hint_level }}
       </div>

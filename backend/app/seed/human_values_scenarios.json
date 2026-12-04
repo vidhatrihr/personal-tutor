@@ -1,0 +1,52 @@
+[
+  {
+    "id": "kindness-lonely-student",
+    "title": "A Student Eating Alone",
+    "situation": "You notice that a new student in your class is sitting alone during lunch.",
+    "grade_level": "Grade 5",
+    "human_values": ["kindness", "empathy"],
+    "possible_choices": ["Invite them to sit with you", "Say hello and ask if they want company", "Give them space and check later"],
+    "reflection_questions": ["What might the new student be feeling?", "Which choice helps them feel included?"],
+    "follow_up_questions": ["What could make your choice respectful?", "What would you do if they did not want company?"]
+  },
+  {
+    "id": "honesty-broken-item",
+    "title": "The Damaged Classroom Item",
+    "situation": "You accidentally damage something in your classroom, and nobody notices.",
+    "grade_level": "Grade 5",
+    "human_values": ["honesty", "responsibility"],
+    "possible_choices": ["Tell the teacher and offer to help", "Keep quiet because nobody saw", "Help repair or replace it"],
+    "reflection_questions": ["What would honesty look like here?", "How might trust be affected?"],
+    "follow_up_questions": ["What could be a fair next step?", "How might you prevent this in the future?"]
+  },
+  {
+    "id": "responsibility-group-work",
+    "title": "A Quiet Partner",
+    "situation": "Your class has a group assignment, but one member is not participating.",
+    "grade_level": "Grade 5",
+    "human_values": ["responsibility", "cooperation", "fairness"],
+    "possible_choices": ["Ask the member what support they need", "Finish their task for them", "Speak with the teacher"],
+    "reflection_questions": ["How can the group stay fair?", "What is the difference between helping and taking over?"],
+    "follow_up_questions": ["How might you ask without blaming?", "What could the whole group agree on?"]
+  },
+  {
+    "id": "empathy-classroom-laughter",
+    "title": "A Mistake in Class",
+    "situation": "Your friend makes a mistake while answering a question in class. Other students laugh.",
+    "grade_level": "Grade 5",
+    "human_values": ["empathy", "kindness", "respect"],
+    "possible_choices": ["Quietly encourage your friend", "Ask the class to stop", "Help your friend try again"],
+    "reflection_questions": ["How might your friend feel?", "What response would show respect?"],
+    "follow_up_questions": ["What if the laughter was not meant to hurt?", "How could the class make mistakes feel safer?"]
+  },
+  {
+    "id": "environmental-responsibility",
+    "title": "Waste in the Playground",
+    "situation": "You notice plastic waste around your school playground.",
+    "grade_level": "Grade 5",
+    "human_values": ["environmental responsibility", "cooperation"],
+    "possible_choices": ["Organise a safe cleanup", "Tell an adult", "Separate waste for recycling"],
+    "reflection_questions": ["Who is responsible for shared places?", "What could prevent the waste later?"],
+    "follow_up_questions": ["How can students act safely?", "What small habit could help?"]
+  }
+]

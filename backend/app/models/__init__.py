@@ -1,4 +1,5 @@
 from app.models import (  # noqa: F401
+    achievement,
     attempt,
     chat_session,
     chunk,
@@ -8,6 +9,7 @@ from app.models import (  # noqa: F401
     course,
     document,
     learning_observation,
+    learning_activity_attempt,
     mastery,
     message,
     misconception,

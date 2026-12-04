@@ -1,46 +1,68 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue"
+import { useRoute } from "vue-router"
 import { useChatStore } from "@/stores/chat"
 import { useCourseStore } from "@/stores/course"
 import ChatMessage from "@/components/ChatMessage.vue"
 import ChatInput from "@/components/ChatInput.vue"
 import ConceptBadge from "@/components/ConceptBadge.vue"
 import Sidebar from "@/components/Sidebar.vue"
-import { listConcepts } from "@/lib/api"
+import { listConcepts, saveActivityAttempt } from "@/lib/api"
 import type { Course } from "@/types"
 
 const chat = useChatStore()
 const courseStore = useCourseStore()
+const route = useRoute()
 
-const courseId = ref<number | null>(null)
 const selectedCourse = ref<Course | null>(null)
 
 onMounted(async () => {
   await courseStore.loadCourses()
   await chat.loadSessions()
-  if (courseStore.courses.length > 0) {
-    await selectCourse(courseStore.courses[0])
+  const course = courseStore.courses[0]
+  if (!course) return
+
+  selectedCourse.value = course
+  courseStore.concepts = await listConcepts(course.id)
+
+  const context = typeof route.query.context === "string" ? route.query.context : ""
+  const activity = typeof route.query.activity === "string" ? route.query.activity : ""
+  if (context && activity) {
+    const activityType = route.query.activityType === "human_values" ? "human_values" : "curiosity"
+    await chat.createSession(course.id, activityType === "human_values" ? "Human Values reflection" : "Curiosity exploration")
+    const initialPrompt = activityType === "human_values"
+      ? context
+      : `Let us explore this curiosity question: ${context}. Please guide me with Socratic questions and do not reveal the answer immediately.`
+    await chat.sendMessage(initialPrompt)
+    if (!chat.error) {
+      try {
+        await saveActivityAttempt({
+          activity_type: activityType,
+          activity_key: activity,
+          response_data: { completed_in_tutor: true },
+          completed: true,
+          reflection: activityType === "human_values" ? context : null,
+        })
+      } catch (requestError) {
+        chat.error = requestError instanceof Error ? requestError.message : "Unable to save activity progress"
+      }
+    }
+    return
   }
-  if (!chat.currentSession && chat.sessions.length > 0) {
+
+  if (chat.currentSession) return
+  if (chat.sessions.length > 0) {
     await chat.loadMessages(chat.sessions[0].id)
+  } else {
+    await chat.createSession(course.id)
   }
 })
 
-async function selectCourse(c: Course) {
-  selectedCourse.value = c
-  courseId.value = c.id
-  courseStore.concepts = await listConcepts(c.id)
-  if (chat.sessions.length === 0) {
-    await chat.createSession(c.id)
-  } else {
-    await chat.loadSessions()
-  }
-}
 </script>
 
 <template>
   <main class="min-h-screen bg-paper text-ink">
-    <div class="mx-auto grid max-w-7xl gap-6 px-5 py-8 sm:px-8 lg:grid-cols-[250px_minmax(0,1fr)_300px]">
+    <div class="mx-auto grid max-w-7xl gap-6 px-5 py-8 sm:px-8 lg:grid-cols-[minmax(0,250px)_minmax(0,1fr)_300px]">
       <Sidebar />
 
       <section class="flex flex-col h-[calc(100vh-9rem)] rounded-3xl bg-white p-5 shadow-card sm:p-8">
@@ -82,11 +104,6 @@ async function selectCourse(c: Course) {
               <ConceptBadge :difficulty="concept.difficulty" />
             </div>
           </div>
-        </section>
-        <section class="rounded-3xl border border-dashed border-moss/30 bg-sage/40 p-6">
-          <div class="grid h-10 w-10 place-items-center rounded-xl bg-white text-lg" aria-hidden="true">✦</div>
-          <h2 class="mt-4 font-semibold">A little at a time</h2>
-          <p class="mt-2 text-sm leading-6 text-muted">Learning is a conversation. Ask for another example, a simpler explanation, or a quick check-in.</p>
         </section>
       </aside>
     </div>

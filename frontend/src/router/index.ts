@@ -28,7 +28,21 @@ const routes = [
   },
   {
     path: "/",
-    redirect: "/chat",
+    name: "home",
+    component: () => import("@/views/DashboardView.vue"),
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/human-values",
+    name: "human-values",
+    component: () => import("@/views/HumanValuesView.vue"),
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/language-development",
+    name: "language-development",
+    component: () => import("@/views/LanguageDevelopmentView.vue"),
+    meta: { requiresAuth: true },
   },
   {
     path: "/diagnostic",
@@ -37,10 +51,14 @@ const routes = [
     meta: { requiresAuth: true },
   },
   {
-    path: "/dashboard",
-    name: "dashboard",
-    component: () => import("@/views/DashboardView.vue"),
+    path: "/progress",
+    name: "progress",
+    component: () => import("@/views/ProgressView.vue"),
     meta: { requiresAuth: true },
+  },
+  {
+    path: "/dashboard",
+    redirect: "/progress",
   },
   {
     path: "/profile",

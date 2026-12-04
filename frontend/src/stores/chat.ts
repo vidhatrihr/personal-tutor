@@ -5,6 +5,8 @@ import {
   createChatMessage,
   listChatMessages,
   listChatSessions,
+  renameChatSession,
+  deleteChatSession,
 } from "@/lib/api"
 import type { ChatSession, Message } from "@/types"
 
@@ -29,10 +31,10 @@ export const useChatStore = defineStore("chat", () => {
     }
   }
 
-  async function createSession(courseId: number) {
+  async function createSession(courseId: number, title?: string) {
     loading.value = true
     try {
-      const session: ChatSession = await createChatSession(courseId)
+      const session: ChatSession = await createChatSession(courseId, title)
       sessions.value.push(session)
       currentSession.value = session
       messages.value = []
@@ -79,6 +81,9 @@ export const useChatStore = defineStore("chat", () => {
       }
       currentSession.value.last_message_at = reply.created_at
       currentSession.value.updated_at = reply.created_at
+      if (!sessions.value.some((session) => session.id === currentSession.value?.id)) {
+        sessions.value.unshift(currentSession.value)
+      }
       error.value = ""
     } catch (requestError) {
       messages.value = messages.value.filter((message) => message.id !== -1)
@@ -93,6 +98,22 @@ export const useChatStore = defineStore("chat", () => {
     messages.value = []
   }
 
+  async function renameSession(sessionId: number, title: string) {
+    const updated = await renameChatSession(sessionId, title)
+    const existing = sessions.value.find((session) => session.id === sessionId)
+    if (existing) existing.title = updated.title
+    if (currentSession.value?.id === sessionId) currentSession.value.title = updated.title
+  }
+
+  async function deleteSession(sessionId: number) {
+    await deleteChatSession(sessionId)
+    sessions.value = sessions.value.filter((session) => session.id !== sessionId)
+    if (currentSession.value?.id === sessionId) {
+      currentSession.value = null
+      messages.value = []
+    }
+  }
+
   return {
     sessions,
     currentSession,
@@ -104,5 +125,7 @@ export const useChatStore = defineStore("chat", () => {
     loadMessages,
     sendMessage,
     setCurrentSession,
+    renameSession,
+    deleteSession,
   }
 })

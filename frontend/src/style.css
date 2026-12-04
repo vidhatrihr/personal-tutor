@@ -22,3 +22,17 @@ button,
 textarea {
   font: inherit;
 }
+
+.nav-link {
+  border-radius: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #536c50;
+  transition: background-color 0.15s ease;
+}
+
+.nav-link:hover,
+.nav-link.router-link-active {
+  background-color: rgb(187 204 181 / 30%);
+}

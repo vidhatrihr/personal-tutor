@@ -38,6 +38,7 @@ To use Neon, run `neon deploy` from the repository root to provision the configu
    python -m venv .venv
    # Activate .venv, then:
    pip install -r requirements.txt
+   python -m alembic --config alembic.ini upgrade head
    uvicorn app.main:app --reload
    ```
 

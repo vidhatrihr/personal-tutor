@@ -3,8 +3,16 @@ from unittest.mock import AsyncMock, patch
 import httpx
 import pytest
 
-from app.api.chat import _hint_level, _safe_arithmetic_answer
-from app.services.llm.groq_service import GroqTutorService
+from app.api.chat import (
+    _hint_level,
+    _recover_unparsed_arithmetic_response,
+    _safe_arithmetic_answer,
+)
+from app.schemas.chat import TutorResponse
+from app.services.llm.groq_service import (
+    PARSE_FALLBACK_FEEDBACK,
+    GroqTutorService,
+)
 
 
 def test_hint_level_increases_when_student_is_stuck():
@@ -20,6 +28,7 @@ def test_hint_level_resets_for_new_problem():
 def test_simple_arithmetic_is_validated_deterministically():
     assert _safe_arithmetic_answer("What is 24 / 6?", "It is 4") is True
     assert _safe_arithmetic_answer("What is 24 / 6?", "It is 5") is False
+    assert _safe_arithmetic_answer("What is 24 / 6?", "I don't know") is None
 
 
 @pytest.mark.asyncio
@@ -48,3 +57,21 @@ async def test_groq_response_is_parsed_without_real_api(monkeypatch):
     assert result.response_type == "hint"
     assert result.hint_level == 1
     assert result.teaching_approach == "scaffolding"
+    payload = client.post.call_args.kwargs["json"]
+    assert "json object" in payload["messages"][0]["content"]
+    assert "assessment_result" in payload["messages"][0]["content"]
+
+
+def test_unparsed_model_response_still_acknowledges_a_correct_arithmetic_answer():
+    response = TutorResponse(
+        message="Let's try again.",
+        feedback=PARSE_FALLBACK_FEEDBACK,
+    )
+
+    response = _recover_unparsed_arithmetic_response(
+        response,
+        _safe_arithmetic_answer("What is 6 × 7?", "42"),
+    )
+
+    assert response.message == "That's right! You got it. How did you work it out?"
+    assert response.feedback == "Your answer is correct."

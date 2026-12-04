@@ -14,7 +14,7 @@ function handleLogout() {
 <template>
   <main class="min-h-screen bg-paper text-ink">
     <header class="border-b border-black/5 bg-white/80 backdrop-blur sticky top-0 z-10">
-      <div class="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 sm:px-8">
+      <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between px-5 py-4 sm:px-8">
         <router-link class="flex items-center gap-3 font-semibold tracking-tight" to="/">
           <span class="grid h-9 w-9 place-items-center rounded-xl bg-moss text-white">✳</span>
           <span>Personal Tutor</span>
@@ -22,19 +22,24 @@ function handleLogout() {
 
         <nav class="flex items-center gap-3" aria-label="Primary navigation">
           <template v-if="auth.isAuthenticated">
-            <span v-if="auth.user" class="hidden text-sm text-muted sm:inline">Hi, {{ auth.user.username }}</span>
-            <router-link
-              class="rounded-xl border border-moss/20 px-4 py-2 text-sm font-medium text-moss transition hover:bg-sage/30"
-              to="/chat"
-            >
-              Home
-            </router-link>
-            <router-link
-              class="rounded-xl border border-moss/20 px-4 py-2 text-sm font-medium text-moss transition hover:bg-sage/30"
-              to="/profile"
-            >
-              My Profile
-            </router-link>
+            <span v-if="auth.user" class="hidden text-sm text-muted xl:inline">Hi, {{ auth.user.username }}</span>
+            <div class="hidden items-center gap-1 lg:flex">
+              <router-link class="nav-link" to="/">Home</router-link>
+              <router-link class="nav-link" to="/chat">My Tutor</router-link>
+              <router-link class="nav-link" to="/human-values">Human Values</router-link>
+              <router-link class="nav-link" to="/language-development">Language Development</router-link>
+              <router-link class="nav-link" to="/profile">My Profile</router-link>
+              <router-link class="nav-link" to="/progress">Progress</router-link>
+            </div>
+            <router-link class="lg:hidden rounded-xl border border-moss/20 px-3 py-2 text-sm font-medium text-moss" to="/human-values">Explore</router-link>
+            <nav class="mt-3 grid w-full grid-cols-3 gap-1 lg:hidden" aria-label="Mobile navigation">
+              <router-link class="nav-link text-center" to="/">Home</router-link>
+              <router-link class="nav-link text-center" to="/chat">My Tutor</router-link>
+              <router-link class="nav-link text-center" to="/human-values">Human Values</router-link>
+              <router-link class="nav-link text-center" to="/language-development">Language</router-link>
+              <router-link class="nav-link text-center" to="/profile">My Profile</router-link>
+              <router-link class="nav-link text-center" to="/progress">Progress</router-link>
+            </nav>
             <button
               class="rounded-xl bg-moss px-4 py-2 text-sm font-medium text-white transition hover:bg-moss/90"
               @click="handleLogout"

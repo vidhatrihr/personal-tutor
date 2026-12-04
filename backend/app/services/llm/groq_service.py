@@ -8,6 +8,18 @@ from app.schemas.chat import TutorResponse
 from app.settings import settings
 
 
+PARSE_FALLBACK_FEEDBACK = (
+    "I could not parse the previous response, so I am giving you a safe guiding question."
+)
+JSON_RESPONSE_INSTRUCTIONS = """Respond with a json object containing exactly these fields:
+response_type, message, teaching_approach, hint_level, competency, question,
+activity_type, activity_payload, assessment_result, feedback, next_action.
+Use response_type values message, question, hint, assessment, activity, or feedback.
+Use teaching_approach values worked_example, socratic_questioning,
+concrete_to_abstract, scaffolding, retrieval_practice, or metacognition.
+"""
+
+
 class GroqError(Exception):
     pass
 
@@ -22,7 +34,13 @@ class GroqTutorService:
 
         payload = {
             "model": settings.groq_model,
-            "messages": [{"role": "system", "content": system_prompt}, *messages],
+            "messages": [
+                {
+                    "role": "system",
+                    "content": f"{system_prompt}\n{JSON_RESPONSE_INSTRUCTIONS}",
+                },
+                *messages,
+            ],
             "temperature": 0.4,
             "response_format": {"type": "json_object"},
         }
@@ -62,6 +80,6 @@ class GroqTutorService:
                 message="Let's slow down and try again. What is the first step you would use?",
                 teaching_approach="scaffolding",
                 hint_level=1,
-                feedback="I could not parse the previous response, so I am giving you a safe guiding question.",
+                feedback=PARSE_FALLBACK_FEEDBACK,
                 next_action="continue",
             )

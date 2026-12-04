@@ -131,3 +131,66 @@ export interface LearningObservationsResponse {
   summary: LearningObservationSummary
 }
 
+export interface CuriosityCard {
+  id: string
+  title: string
+  curiosity_question: string
+  description: string
+  grade_level: string
+  subject: string
+  topic: string
+  difficulty: string
+  estimated_minutes: number
+  image_url?: string | null
+  suggested_follow_up?: string
+}
+
+export interface HumanValuesScenario {
+  id: string
+  title: string
+  situation: string
+  grade_level: string
+  human_values: string[]
+  possible_choices?: string[]
+  reflection_questions: string[]
+  follow_up_questions: string[]
+}
+
+export interface ActivityAttempt {
+  id: number
+  user_id: number
+  activity_type: string
+  activity_key: string
+  response_data: Record<string, unknown>
+  score: number | null
+  completed: boolean
+  reflection: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface AchievementOut {
+  id: number
+  slug: string
+  name: string
+  description: string
+  icon: string
+  earned_at?: string
+}
+
+export interface MyAchievementsOut {
+  earned: AchievementOut[]
+  locked: AchievementOut[]
+}
+
+export interface RewardSummaryOut {
+  total_points: number
+  recent_events: Array<{
+    id: number
+    points: number
+    reason: string
+    activity_reference: string | null
+    created_at: string
+  }>
+}
+

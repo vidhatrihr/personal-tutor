@@ -1,0 +1,67 @@
+[
+  {
+    "id": "flower-to-fruit",
+    "title": "From Flower to Fruit",
+    "curiosity_question": "How does a flower become a fruit?",
+    "description": "Follow the tiny changes inside a flower and discover how seeds and fruit begin.",
+    "grade_level": "Grade 5",
+    "subject": "Science",
+    "topic": "Plant life",
+    "difficulty": "easy",
+    "estimated_minutes": 8,
+    "image_url": null,
+    "suggested_follow_up": "Can you find a flower and fruit growing in a nearby place?"
+  },
+  {
+    "id": "changing-shadows",
+    "title": "Chasing Changing Shadows",
+    "curiosity_question": "Why do shadows change during the day?",
+    "description": "Use a torch or a sunny day to investigate how light changes the shape of shadows.",
+    "grade_level": "Grade 5",
+    "subject": "Science",
+    "topic": "Light and shadow",
+    "difficulty": "easy",
+    "estimated_minutes": 10,
+    "image_url": null,
+    "suggested_follow_up": "What would happen to a shadow at noon?"
+  },
+  {
+    "id": "how-airplanes-fly",
+    "title": "Why Aeroplanes Fly",
+    "curiosity_question": "How do aeroplanes stay in the air?",
+    "description": "Explore lift, motion and the shape of wings with simple observations.",
+    "grade_level": "Grade 5",
+    "subject": "Science",
+    "topic": "Forces",
+    "difficulty": "medium",
+    "estimated_minutes": 12,
+    "image_url": null,
+    "suggested_follow_up": "How might a paper plane stay in the air longer?"
+  },
+  {
+    "id": "thunder-before-lightning",
+    "title": "Thunder and Lightning",
+    "curiosity_question": "Why do we see lightning before hearing thunder?",
+    "description": "Compare how light and sound travel and make a simple storm-distance estimate.",
+    "grade_level": "Grade 5",
+    "subject": "Science",
+    "topic": "Light and sound",
+    "difficulty": "medium",
+    "estimated_minutes": 8,
+    "image_url": null,
+    "suggested_follow_up": "Can you explain your estimate using the speed of each?"
+  },
+  {
+    "id": "equal-division-remainders",
+    "title": "Sharing with Remainders",
+    "curiosity_question": "Can you divide something equally if the number cannot be divided perfectly?",
+    "description": "Investigate fair sharing when equal groups leave a remainder.",
+    "grade_level": "Grade 5",
+    "subject": "Mathematics",
+    "topic": "Division",
+    "difficulty": "medium",
+    "estimated_minutes": 10,
+    "image_url": null,
+    "suggested_follow_up": "What does the remainder tell us about the share?"
+  }
+]

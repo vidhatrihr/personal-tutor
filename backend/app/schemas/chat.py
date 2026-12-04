@@ -48,6 +48,10 @@ class ChatSessionCreate(BaseModel):
     title: str | None = Field(default=None, max_length=120)
 
 
+class ChatSessionRename(BaseModel):
+    title: str = Field(min_length=1, max_length=120)
+
+
 class TutorResponse(BaseModel):
     response_type: ResponseType = "message"
     message: str
