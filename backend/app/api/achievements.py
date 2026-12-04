@@ -1,8 +1,8 @@
 from fastapi import APIRouter
-from sqlalchemy import select, func
+from sqlalchemy import func, select
 
 from app.api.deps import CurrentUser, DatabaseSession
-from app.api.discovery import ACHIEVEMENTS, _ensure_achievements
+from app.api.discovery import _ensure_achievements
 from app.models.achievement import Achievement, RewardEvent, UserAchievement
 
 router = APIRouter(tags=["achievements"])

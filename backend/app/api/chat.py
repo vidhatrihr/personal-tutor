@@ -296,9 +296,9 @@ def _recover_unparsed_arithmetic_response(
 
 
 def _hint_level(context: dict[str, Any], content: str) -> int:
-    if re.search(r"\b(new|different|another)\s+(question|problem)\b", content, re.I):
+    if re.search(r"\b(new|different|another)\s+(question|problem)\b", content, re.IGNORECASE):
         return 0
-    struggle = re.search(r"\b(don't know|dont know|stuck|confused|can't|cannot|help|hint)\b", content, re.I)
+    struggle = re.search(r"\b(don't know|dont know|stuck|confused|can't|cannot|help|hint)\b", content, re.IGNORECASE)
     if struggle:
         return min(4, int(context["previous_hint"]) + 1)
     if int(context["previous_hint"]) > 0:

@@ -7,7 +7,6 @@ from pydantic import ValidationError
 from app.schemas.chat import TutorResponse
 from app.settings import settings
 
-
 PARSE_FALLBACK_FEEDBACK = (
     "I could not parse the previous response, so I am giving you a safe guiding question."
 )
@@ -70,7 +69,7 @@ class GroqTutorService:
         except (KeyError, IndexError, TypeError, ValueError) as exc:
             raise GroqError("Groq returned an invalid model response") from exc
 
-        content = re.sub(r"^```(?:json)?\s*|\s*```$", "", content.strip(), flags=re.I)
+        content = re.sub(r"^```(?:json)?\s*|\s*```$", "", content.strip(), flags=re.IGNORECASE)
         try:
             data = json.loads(content)
             return TutorResponse.model_validate(data)

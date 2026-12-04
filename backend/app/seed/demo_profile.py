@@ -9,9 +9,9 @@ import asyncio
 from sqlalchemy import select
 
 from app.database import async_session_factory
-from app.models.learning_observation import LearningObservation
 from app.models.concept import Concept
 from app.models.course import Course
+from app.models.learning_observation import LearningObservation
 from app.models.mastery import Mastery
 from app.models.student_profile import StudentProfile
 from app.models.user import User

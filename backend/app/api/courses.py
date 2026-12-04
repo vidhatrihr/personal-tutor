@@ -2,9 +2,9 @@ from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import select
 
 from app.api.deps import CurrentUser, DatabaseSession
-from app.models.course import Course
 from app.models.concept import Concept
 from app.models.concept_prerequisite import ConceptPrerequisite
+from app.models.course import Course
 from app.schemas.course import CourseCreate, CourseOut
 
 router = APIRouter(prefix="/courses", tags=["courses"])

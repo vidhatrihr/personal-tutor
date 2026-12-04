@@ -6,14 +6,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.api.achievements import router as achievements_router
 from app.api.auth import router as auth_router
 from app.api.chat import router as chat_router
 from app.api.concepts import router as concepts_router
 from app.api.courses import router as courses_router
+from app.api.discovery import router as discovery_router
 from app.api.mastery import router as mastery_router
 from app.api.profile import router as profile_router
-from app.api.discovery import router as discovery_router
-from app.api.achievements import router as achievements_router
 from app.database import async_session_factory, engine
 
 # Import all models so SQLAlchemy can resolve relationship forward references.

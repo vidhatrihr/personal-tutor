@@ -4,7 +4,7 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import select, func
+from sqlalchemy import select
 
 from app.api.deps import CurrentUser, DatabaseSession
 from app.models.achievement import Achievement, RewardEvent, UserAchievement
