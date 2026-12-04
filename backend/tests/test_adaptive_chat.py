@@ -2,6 +2,7 @@ from unittest.mock import AsyncMock, patch
 
 import httpx
 import pytest
+
 from app.api.chat import (
     _hint_level,
     _recover_unparsed_arithmetic_response,
