@@ -94,3 +94,16 @@ async def test_cors_preflight_allows_deployed_frontend_and_rejects_unknown_origi
         )
         assert disallowed.status_code == 400
         assert "access-control-allow-origin" not in disallowed.headers
+
+
+def test_groq_settings_strip_quotes_and_whitespace() -> None:
+    cleaned = Settings(
+        _env_file=None,
+        groq_api_key='  "gsk_test_123"  ',
+        groq_model="  'openai/gpt-oss-20b'  ",
+    )
+    assert cleaned.groq_api_key == "gsk_test_123"
+    assert cleaned.groq_model == "openai/gpt-oss-20b"
+
+    empty_model = Settings(_env_file=None, groq_model="   ")
+    assert empty_model.groq_model == "openai/gpt-oss-20b"
