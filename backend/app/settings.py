@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 from typing import Annotated, Any
 
-from pydantic import field_validator
+from pydantic import ValidationInfo, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
@@ -16,6 +16,12 @@ DEFAULT_CORS_ORIGINS = [
 DEFAULT_CORS_ORIGIN_REGEX = (
     r"^https://([a-z0-9-]+-)?personal-tutor-frontend\.vidhatrihr\.workers\.dev$"
 )
+
+
+DEFAULT_MODEL_NAMES = {
+    "groq_model": "openai/gpt-oss-20b",
+    "cloudflare_vision_model": "@cf/meta/llama-3.2-11b-vision-instruct",
+}
 
 
 class Settings(BaseSettings):
@@ -35,7 +41,13 @@ class Settings(BaseSettings):
     cors_origins: Annotated[list[str], NoDecode] = list(DEFAULT_CORS_ORIGINS)
     cors_origin_regex: str | None = DEFAULT_CORS_ORIGIN_REGEX
 
-    @field_validator("llm_api_key", "groq_api_key", mode="before")
+    @field_validator(
+        "llm_api_key",
+        "groq_api_key",
+        "cloudflare_account_id",
+        "cloudflare_api_token",
+        mode="before",
+    )
     @classmethod
     def _clean_optional_secret(cls, value: Any) -> str | None:
         if value is None:
@@ -43,13 +55,14 @@ class Settings(BaseSettings):
         cleaned = str(value).strip().strip("\"'").strip()
         return cleaned or None
 
-    @field_validator("groq_model", mode="before")
+    @field_validator("groq_model", "cloudflare_vision_model", mode="before")
     @classmethod
-    def _clean_groq_model(cls, value: Any) -> str:
+    def _clean_model_name(cls, value: Any, info: ValidationInfo) -> str:
+        default = DEFAULT_MODEL_NAMES[info.field_name]
         if value is None:
-            return "openai/gpt-oss-20b"
+            return default
         cleaned = str(value).strip().strip("\"'").strip()
-        return cleaned or "openai/gpt-oss-20b"
+        return cleaned or default
 
     @field_validator("cors_origins", mode="before")
     @classmethod

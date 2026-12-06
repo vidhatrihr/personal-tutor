@@ -101,9 +101,24 @@ def test_groq_settings_strip_quotes_and_whitespace() -> None:
         _env_file=None,
         groq_api_key='  "gsk_test_123"  ',
         groq_model="  'openai/gpt-oss-20b'  ",
+        cloudflare_account_id='  "acct_123"  ',
+        cloudflare_api_token="  'cf_tok_456'  ",
+        cloudflare_vision_model="  '@cf/meta/llama-3.2-11b-vision-instruct'  ",
     )
     assert cleaned.groq_api_key == "gsk_test_123"
     assert cleaned.groq_model == "openai/gpt-oss-20b"
+    assert cleaned.cloudflare_account_id == "acct_123"
+    assert cleaned.cloudflare_api_token == "cf_tok_456"
+    assert cleaned.cloudflare_vision_model == "@cf/meta/llama-3.2-11b-vision-instruct"
 
-    empty_model = Settings(_env_file=None, groq_model="   ")
+    empty_model = Settings(
+        _env_file=None,
+        groq_model="   ",
+        cloudflare_account_id="   ",
+        cloudflare_api_token=' "" ',
+        cloudflare_vision_model="   ",
+    )
     assert empty_model.groq_model == "openai/gpt-oss-20b"
+    assert empty_model.cloudflare_account_id is None
+    assert empty_model.cloudflare_api_token is None
+    assert empty_model.cloudflare_vision_model == "@cf/meta/llama-3.2-11b-vision-instruct"
