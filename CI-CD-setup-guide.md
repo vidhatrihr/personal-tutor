@@ -212,19 +212,19 @@ jobs:
 
 Set these in the Render **Environment** tab. Do not commit credentials to the repository.
 
-| Variable | Required | Value / notes |
-| :--- | :--- | :--- |
-| `DATABASE_URL` | Yes | Neon PostgreSQL connection URL. Standard and `postgresql+psycopg` URLs are normalized to the backend's asyncpg driver. |
-| `DATABASE_URL_UNPOOLED` | Recommended for Neon | Neon direct (unpooled) URL. Alembic migrations use this when provided. |
-| `JWT_SECRET_KEY` | Yes | A unique, long random secret; do not use the development default. |
-| `CORS_ORIGINS` | For browser clients | Set to `["https://personal-tutor-frontend.vidhatrihr.workers.dev"]` (comma-separated URLs also work). Do not include a path or trailing slash. |
-| `CORS_ORIGIN_REGEX` | Optional | Defaults to `^https://([a-z0-9-]+-)?personal-tutor-frontend\.vidhatrihr\.workers\.dev$` for production + Workers preview URLs. |
-| `GROQ_API_KEY` | For AI tutor/discovery | Groq API key used by `GroqTutorService`. |
-| `GROQ_MODEL` | Optional | Defaults to `llama-3.3-70b-versatile`. |
-| `CLOUDFLARE_ACCOUNT_ID` | For chat image upload | Cloudflare account ID for Workers AI Vision. |
-| `CLOUDFLARE_API_TOKEN` | For chat image upload | Cloudflare API token with Workers AI Read/Run permissions. |
-| `CLOUDFLARE_VISION_MODEL` | Optional | Defaults to `@cf/meta/llama-3.2-11b-vision-instruct`. |
-| `PYTHON_VERSION` | Set in Blueprint | `3.12.0`. |
+| Variable                  | Required               | Value / notes                                                                                                                                  |
+| :------------------------ | :--------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`            | Yes                    | Neon PostgreSQL connection URL. Standard and `postgresql+psycopg` URLs are normalized to the backend's asyncpg driver.                         |
+| `DATABASE_URL_UNPOOLED`   | Recommended for Neon   | Neon direct (unpooled) URL. Alembic migrations use this when provided.                                                                         |
+| `JWT_SECRET_KEY`          | Yes                    | A unique, long random secret; do not use the development default.                                                                              |
+| `CORS_ORIGINS`            | For browser clients    | Set to `["https://personal-tutor-frontend.vidhatrihr.workers.dev"]` (comma-separated URLs also work). Do not include a path or trailing slash. |
+| `CORS_ORIGIN_REGEX`       | Optional               | Defaults to `^https://([a-z0-9-]+-)?personal-tutor-frontend\.vidhatrihr\.workers\.dev$` for production + Workers preview URLs.                 |
+| `GROQ_API_KEY`            | For AI tutor/discovery | Groq API key used by `GroqTutorService`.                                                                                                       |
+| `GROQ_MODEL`              | Optional               | Defaults to `openai/gpt-oss-20b`.                                                                                                              |
+| `CLOUDFLARE_ACCOUNT_ID`   | For chat image upload  | Cloudflare account ID for Workers AI Vision.                                                                                                   |
+| `CLOUDFLARE_API_TOKEN`    | For chat image upload  | Cloudflare API token with Workers AI Read/Run permissions.                                                                                     |
+| `CLOUDFLARE_VISION_MODEL` | Optional               | Defaults to `@cf/meta/llama-3.2-11b-vision-instruct`.                                                                                          |
+| `PYTHON_VERSION`          | Set in Blueprint       | `3.12.0`.                                                                                                                                      |
 
 Cloudinary and Upstash credentials are not currently read by the backend, so they are not needed for this deployment. Add them only when those integrations are implemented.
 
@@ -250,10 +250,10 @@ For an existing Render service, set its Root Directory to the repository root an
    - **Deploy command**: `npx wrangler deploy` (uses `frontend/wrangler.jsonc`)
 4. Set **Environment Variables** (Production & Preview):
 
-| Variable       | Value                                         | Description                  |
-| :------------- | :-------------------------------------------- | :--------------------------- |
+| Variable       | Value                                                                            | Description                                                               |
+| :------------- | :------------------------------------------------------------------------------- | :------------------------------------------------------------------------ |
 | `VITE_API_URL` | Your Render backend base URL, e.g. `https://personal-tutor-backend.onrender.com` | Set to the actual backend URL, without a trailing slash or `/api` suffix. |
-| `NODE_VERSION` | `20`                                          | Node.js version              |
+| `NODE_VERSION` | `20`                                                                             | Node.js version                                                           |
 
 ### B. Single Page Application (SPA) Routing Configuration
 
@@ -271,8 +271,8 @@ For Vue Router HTML5 history mode to work without 404s on page refresh, the repo
   "compatibility_date": "2026-11-24",
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "single-page-application"
-  }
+    "not_found_handling": "single-page-application",
+  },
 }
 ```
 

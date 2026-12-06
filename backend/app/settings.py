@@ -19,65 +19,65 @@ DEFAULT_CORS_ORIGIN_REGEX = (
 
 
 class Settings(BaseSettings):
-    database_url: str = "postgresql+asyncpg://tutor:tutor@localhost:5432/tutor"
-    database_url_unpooled: str | None = None
-    jwt_secret_key: str = "development-only-change-me-use-a-long-random-key"
-    access_token_expire_minutes: int = 60 * 24 * 7  # 7 days
-    algorithm: str = "HS256"
-    llm_provider: str | None = None
-    llm_api_key: str | None = None
-    groq_api_key: str | None = None
-    groq_model: str = "llama-3.3-70b-versatile"
-    cloudflare_account_id: str | None = None
-    cloudflare_api_token: str | None = None
-    cloudflare_vision_model: str = "@cf/meta/llama-3.2-11b-vision-instruct"
-    embedding_model: str | None = None
-    cors_origins: Annotated[list[str], NoDecode] = list(DEFAULT_CORS_ORIGINS)
-    cors_origin_regex: str | None = DEFAULT_CORS_ORIGIN_REGEX
+  database_url: str = "postgresql+asyncpg://tutor:tutor@localhost:5432/tutor"
+  database_url_unpooled: str | None = None
+  jwt_secret_key: str = "development-only-change-me-use-a-long-random-key"
+  access_token_expire_minutes: int = 60 * 24 * 7  # 7 days
+  algorithm: str = "HS256"
+  llm_provider: str | None = None
+  llm_api_key: str | None = None
+  groq_api_key: str | None = None
+  groq_model: str = "openai/gpt-oss-20b"
+  cloudflare_account_id: str | None = None
+  cloudflare_api_token: str | None = None
+  cloudflare_vision_model: str = "@cf/meta/llama-3.2-11b-vision-instruct"
+  embedding_model: str | None = None
+  cors_origins: Annotated[list[str], NoDecode] = list(DEFAULT_CORS_ORIGINS)
+  cors_origin_regex: str | None = DEFAULT_CORS_ORIGIN_REGEX
 
-    @field_validator("cors_origins", mode="before")
-    @classmethod
-    def _parse_cors_origins(cls, value: Any) -> list[str]:
-        if value is None:
-            return list(DEFAULT_CORS_ORIGINS)
-        if isinstance(value, str):
-            raw = value.strip()
-            if not raw:
-                return []
-            if raw.startswith("["):
-                parsed = json.loads(raw)
-                if not isinstance(parsed, list):
-                    raise ValueError("CORS_ORIGINS JSON value must be an array")
-                items = parsed
-            else:
-                items = raw.split(",")
-        elif isinstance(value, (list, tuple, set)):
-            items = list(value)
-        else:
-            raise TypeError("CORS_ORIGINS must be a list or comma-separated string")
+  @field_validator("cors_origins", mode="before")
+  @classmethod
+  def _parse_cors_origins(cls, value: Any) -> list[str]:
+    if value is None:
+      return list(DEFAULT_CORS_ORIGINS)
+    if isinstance(value, str):
+      raw = value.strip()
+      if not raw:
+        return []
+      if raw.startswith("["):
+        parsed = json.loads(raw)
+        if not isinstance(parsed, list):
+          raise ValueError("CORS_ORIGINS JSON value must be an array")
+        items = parsed
+      else:
+        items = raw.split(",")
+    elif isinstance(value, (list, tuple, set)):
+      items = list(value)
+    else:
+      raise TypeError("CORS_ORIGINS must be a list or comma-separated string")
 
-        return [str(item).strip().rstrip("/") for item in items if str(item).strip()]
+    return [str(item).strip().rstrip("/") for item in items if str(item).strip()]
 
-    @field_validator("cors_origin_regex", mode="before")
-    @classmethod
-    def _normalize_cors_origin_regex(cls, value: Any) -> str | None:
-        if value is None:
-            return None
-        text = str(value).strip()
-        return text or None
+  @field_validator("cors_origin_regex", mode="before")
+  @classmethod
+  def _normalize_cors_origin_regex(cls, value: Any) -> str | None:
+    if value is None:
+      return None
+    text = str(value).strip()
+    return text or None
 
-    @property
-    def database_connection_url(self) -> str:
-        return self.database_url_unpooled or self.database_url
+  @property
+  def database_connection_url(self) -> str:
+    return self.database_url_unpooled or self.database_url
 
-    model_config = SettingsConfigDict(
-        env_file=(
-            BACKEND_DIR / ".env",
-            PROJECT_ROOT / ".env",
-            PROJECT_ROOT / ".env.local",
-        ),
-        extra="ignore",
-    )
+  model_config = SettingsConfigDict(
+      env_file=(
+          BACKEND_DIR / ".env",
+          PROJECT_ROOT / ".env",
+          PROJECT_ROOT / ".env.local",
+      ),
+      extra="ignore",
+  )
 
 
 settings = Settings()

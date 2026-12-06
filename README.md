@@ -33,7 +33,7 @@ flowchart LR
     end
 
     API --> Context --> Prompt
-    Prompt -->|Structured JSON| Groq["Groq LLM\n(llama-3.3-70b-versatile)"]
+    Prompt -->|Structured JSON| Groq["Groq LLM\n(openai/gpt-oss-20b)"]
     Learner -->|Image Upload <= 5 MB| Pillow["In-Memory Pillow\nEXIF Strip & Resize"] --> Vision["Cloudflare Workers AI\n(@cf/meta/llama-3.2-11b-vision-instruct)"]
     Vision -->|Text & Observations Only| Prompt
     Groq --> Verify --> Mastery
@@ -74,13 +74,13 @@ Instead of generating generic chat replies or static quizzes, every interaction 
 
 ### Tech Stack
 
-| Layer               | Technologies                                                                                                                                        |
-| :------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Frontend**        | Vue 3, Vite, TypeScript, Pinia, Vue Router, Tailwind CSS, Leaflet, Chart.js, `markdown-it`                                                          |
-| **Backend**         | FastAPI, Python 3.12, async SQLAlchemy 2, Alembic, Pydantic Settings, Argon2 (`argon2-cffi`), PyJWT, Pillow, `httpx`                                |
-| **Database**        | PostgreSQL 16 + `pgvector` (Neon Serverless in production; `pgvector/pgvector:pg16` in local Docker)                                                |
-| **AI Providers**    | Groq (`llama-3.3-70b-versatile`) for structured tutoring JSON; Cloudflare Workers AI (`@cf/meta/llama-3.2-11b-vision-instruct`) for vision analysis |
-| **Deployment & CI** | GitHub Actions (`ruff`, `pytest`, `vue-tsc`, `vitest`, `vite build`), Render (backend), Cloudflare Workers (frontend SPA)                           |
+| Layer               | Technologies                                                                                                                                   |
+| :------------------ | :--------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Frontend**        | Vue 3, Vite, TypeScript, Pinia, Vue Router, Tailwind CSS, Leaflet, Chart.js, `markdown-it`                                                     |
+| **Backend**         | FastAPI, Python 3.12, async SQLAlchemy 2, Alembic, Pydantic Settings, Argon2 (`argon2-cffi`), PyJWT, Pillow, `httpx`                           |
+| **Database**        | PostgreSQL 16 + `pgvector` (Neon Serverless in production; `pgvector/pgvector:pg16` in local Docker)                                           |
+| **AI Providers**    | Groq (`openai/gpt-oss-20b`) for structured tutoring JSON; Cloudflare Workers AI (`@cf/meta/llama-3.2-11b-vision-instruct`) for vision analysis |
+| **Deployment & CI** | GitHub Actions (`ruff`, `pytest`, `vue-tsc`, `vitest`, `vite build`), Render (backend), Cloudflare Workers (frontend SPA)                      |
 
 ### Repository Layout
 
@@ -154,7 +154,7 @@ JWT_SECRET_KEY=replace-with-a-long-random-secret-key
 
 # Groq LLM Tutor
 GROQ_API_KEY=your_groq_api_key
-GROQ_MODEL=llama-3.3-70b-versatile
+GROQ_MODEL=openai/gpt-oss-20b
 
 # Optional: Cloudflare Workers AI Vision (for student image uploads in /chat)
 CLOUDFLARE_ACCOUNT_ID=your_cloudflare_account_id
