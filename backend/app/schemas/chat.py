@@ -64,3 +64,18 @@ class TutorResponse(BaseModel):
     assessment_result: dict[str, Any] | None = None
     feedback: str | None = None
     next_action: str | None = None
+
+
+class VisionAnalysisOut(BaseModel):
+    image_description: str = ""
+    visible_text: str = ""
+    detected_subject: str = "General"
+    possible_topic: str = ""
+    observations: list[str] = Field(default_factory=list)
+    uncertainty: str = ""
+
+
+class ImageUploadResponse(BaseModel):
+    user_message: MessageOut
+    assistant_message: MessageOut
+    vision_analysis: VisionAnalysisOut

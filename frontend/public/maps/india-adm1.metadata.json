@@ -1,0 +1,17 @@
+{
+  "dataset_name": "geoBoundaries India ADM1 (States and Union Territories)",
+  "boundary_id": "IND-ADM1-93758946",
+  "boundary_iso": "IND",
+  "boundary_type": "ADM1",
+  "boundary_source": "DataMeet India community via geoBoundaries (gbOpen)",
+  "boundary_year": "2011",
+  "build_date": "Nov 06, 2026",
+  "source_data_update_date": "Mon Nov 11 12:52:47 2024",
+  "license": "Creative Commons Attribution 2.5 India (CC BY 2.5 IN)",
+  "license_url": "https://creativecommons.org/licenses/by/2.5/in/",
+  "license_source": "https://projects.datameet.org/maps/states/",
+  "api_metadata_url": "https://www.geoboundaries.org/api/current/gbOpen/IND/ADM1/",
+  "download_url": "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/IND/ADM1/geoBoundaries-IND-ADM1_simplified.geojson",
+  "asset_path": "/maps/india-adm1.geojson",
+  "teacher_verification_note": "Verify boundary representation with a teacher before presenting this dataset as an examination-accurate India political map."
+}

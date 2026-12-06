@@ -1,0 +1,158 @@
+[
+  {
+    "id": "india-karnataka-region",
+    "title": "Locate Karnataka",
+    "competency": "Indian States & Regions",
+    "grade_level": "Grade 5",
+    "map_asset": "/maps/india-adm1.geojson",
+    "activity_type": "find_region",
+    "learning_objective": "Identify Karnataka on a state-level map of India using directional and neighbouring clues.",
+    "instructions": "Can you locate Karnataka on the map of India? Click the state on the map.",
+    "target_location": {
+      "name": "Karnataka",
+      "aliases": ["Karnataka"],
+      "feature_property": "shapeName"
+    },
+    "hints": [
+      "This state is in southern India along the western coast (Arabian Sea).",
+      "Look southwest of Telangana and north of Kerala.",
+      "It shares borders with Maharashtra, Goa, Telangana, Andhra Pradesh, Tamil Nadu, and Kerala."
+    ],
+    "feedback": {
+      "correct": "Well done! You located Karnataka in southwestern India.",
+      "incorrect": "That region is not Karnataka. Try using the directional clues or request a hint."
+    },
+    "difficulty": "easy"
+  },
+  {
+    "id": "india-rajasthan-region",
+    "title": "Locate Rajasthan",
+    "competency": "Indian States & Regions",
+    "grade_level": "Grade 5",
+    "map_asset": "/maps/india-adm1.geojson",
+    "activity_type": "find_region",
+    "learning_objective": "Recognise India's largest state by area and its position in northwestern India.",
+    "instructions": "Can you locate Rajasthan on the map of India? Click the state on the map.",
+    "target_location": {
+      "name": "Rajasthan",
+      "aliases": ["Rajasthan"],
+      "feature_property": "shapeName"
+    },
+    "hints": [
+      "This is India's largest state by area and includes the Thar Desert.",
+      "Look in the northwestern part of India.",
+      "It borders Gujarat to the southwest, Punjab to the north, and Madhya Pradesh to the southeast."
+    ],
+    "feedback": {
+      "correct": "Great work! You found Rajasthan in northwestern India.",
+      "incorrect": "Not quite! Look toward northwestern India, where the Thar Desert lies."
+    },
+    "difficulty": "easy"
+  },
+  {
+    "id": "india-assam-region",
+    "title": "Locate Assam",
+    "competency": "Indian States & Regions",
+    "grade_level": "Grade 5",
+    "map_asset": "/maps/india-adm1.geojson",
+    "activity_type": "find_region",
+    "learning_objective": "Identify Assam in northeastern India along the Brahmaputra river valley.",
+    "instructions": "Can you locate Assam on the map of India? Click the state on the map.",
+    "target_location": {
+      "name": "Assam",
+      "aliases": ["Assam"],
+      "feature_property": "shapeName"
+    },
+    "hints": [
+      "This state is in northeastern India, connected to the rest of India via a narrow corridor near West Bengal.",
+      "Look east of West Bengal and Sikkim, in the Brahmaputra Valley.",
+      "It is surrounded by Arunachal Pradesh, Nagaland, Manipur, Mizoram, Tripura, and Meghalaya."
+    ],
+    "feedback": {
+      "correct": "Spot on! You found Assam in the Brahmaputra Valley of northeastern India.",
+      "incorrect": "Look further northeast! Assam lies at the heart of the seven northeastern states."
+    },
+    "difficulty": "medium"
+  },
+  {
+    "id": "india-kerala-region",
+    "title": "Locate Kerala",
+    "competency": "Indian States & Regions",
+    "grade_level": "Grade 5",
+    "map_asset": "/maps/india-adm1.geojson",
+    "activity_type": "find_region",
+    "learning_objective": "Identify Kerala along the southwestern Malabar Coast of India.",
+    "instructions": "Can you locate Kerala on the map of India? Click the state on the map.",
+    "target_location": {
+      "name": "Kerala",
+      "aliases": ["Kerala"],
+      "feature_property": "shapeName"
+    },
+    "hints": [
+      "This narrow coastal state stretches along the southwestern Malabar Coast.",
+      "Look at the far southern tip of India on the western side.",
+      "It borders Karnataka to the north and Tamil Nadu to the east."
+    ],
+    "feedback": {
+      "correct": "Excellent! You located Kerala along India's southwestern coast.",
+      "incorrect": "Not that state—check the narrow coastal strip in the far southwest."
+    },
+    "difficulty": "easy"
+  },
+  {
+    "id": "india-hampi-location",
+    "title": "Locate Hampi (Historical Site)",
+    "competency": "Historical & Geographical Locations",
+    "grade_level": "Grade 5",
+    "map_asset": "/maps/india-adm1.geojson",
+    "activity_type": "find_location",
+    "learning_objective": "Place a marker near the historical Vijayanagara capital of Hampi in Karnataka.",
+    "instructions": "Place a marker on the map where the historical site of Hampi is located.",
+    "target_location": {
+      "name": "Hampi",
+      "lat": 15.335,
+      "lng": 76.462,
+      "tolerance_km": 110,
+      "source": "UNESCO World Heritage Centre / Survey reference (15°20'06\"N, 76°27'43\"E)",
+      "verified_by_teacher": true
+    },
+    "hints": [
+      "Hampi is a famous historical capital from the Vijayanagara Empire in southern India.",
+      "Look in east-central Karnataka, inland from the western coast.",
+      "It lies near the Tungabhadra River, roughly midway between northern Karnataka and the Andhra Pradesh border."
+    ],
+    "feedback": {
+      "correct": "Great precision! You placed your marker near Hampi in east-central Karnataka.",
+      "incorrect": "Your marker is too far from Hampi. Focus on east-central Karnataka near the Tungabhadra River."
+    },
+    "difficulty": "medium"
+  },
+  {
+    "id": "india-lothal-location",
+    "title": "Locate Lothal (Indus Valley Site)",
+    "competency": "Historical & Geographical Locations",
+    "grade_level": "Grade 5",
+    "map_asset": "/maps/india-adm1.geojson",
+    "activity_type": "find_location",
+    "learning_objective": "Locate the ancient Indus Valley port site of Lothal near the Gulf of Khambhat in Gujarat.",
+    "instructions": "Place a marker on the map where the ancient Harappan site of Lothal is located.",
+    "target_location": {
+      "name": "Lothal",
+      "lat": 22.5214,
+      "lng": 72.2494,
+      "tolerance_km": 110,
+      "source": "Archaeological Survey of India (ASI) reference (22°31'17\"N, 72°14'58\"E)",
+      "verified_by_teacher": true
+    },
+    "hints": [
+      "Lothal was an important port settlement of the ancient Indus Valley Civilization.",
+      "Look in western India in the state of Gujarat.",
+      "It is situated near the top of the Gulf of Khambhat, southwest of Ahmedabad."
+    ],
+    "feedback": {
+      "correct": "Well done! You placed your marker near Lothal in Gujarat.",
+      "incorrect": "Not quite there—look in central Gujarat near the Gulf of Khambhat."
+    },
+    "difficulty": "hard"
+  }
+]

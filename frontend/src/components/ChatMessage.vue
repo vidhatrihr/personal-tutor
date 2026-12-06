@@ -38,6 +38,18 @@ function stopSpeech() {
       "
     >
       <span v-if="message.role === 'assistant'" class="text-xs text-opacity-60 uppercase tracking-wider mb-1 block">tutor</span>
+      <div
+        v-if="message.role === 'user' && message.response_metadata?.has_image"
+        class="mb-2 rounded-xl bg-white/15 px-2.5 py-1.5 text-xs"
+      >
+        <span class="font-semibold uppercase tracking-wider">Image uploaded</span>
+        <span v-if="message.response_metadata.vision_analysis?.detected_subject" class="ml-2 opacity-85">
+          · {{ message.response_metadata.vision_analysis.detected_subject }}
+        </span>
+        <p v-if="message.response_metadata.vision_analysis?.uncertainty" class="mt-1 text-[11px] opacity-90">
+          Note: {{ message.response_metadata.vision_analysis.uncertainty }}
+        </p>
+      </div>
       <span v-if="message.role === 'assistant' && message.response_metadata?.feedback" class="mb-2 block rounded-lg bg-white/60 px-2 py-1 text-xs">
         {{ message.response_metadata.feedback }}
       </span>

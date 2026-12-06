@@ -28,6 +28,7 @@ function handleLogout() {
               <router-link class="nav-link" to="/chat">My Tutor</router-link>
               <router-link class="nav-link" to="/human-values">Human Values</router-link>
               <router-link class="nav-link" to="/language-development">Language Development</router-link>
+              <router-link class="nav-link" to="/mapping">Mapping</router-link>
               <router-link class="nav-link" to="/profile">My Profile</router-link>
               <router-link class="nav-link" to="/progress">Progress</router-link>
             </div>
@@ -37,6 +38,7 @@ function handleLogout() {
               <router-link class="nav-link text-center" to="/chat">My Tutor</router-link>
               <router-link class="nav-link text-center" to="/human-values">Human Values</router-link>
               <router-link class="nav-link text-center" to="/language-development">Language</router-link>
+              <router-link class="nav-link text-center" to="/mapping">Mapping</router-link>
               <router-link class="nav-link text-center" to="/profile">My Profile</router-link>
               <router-link class="nav-link text-center" to="/progress">Progress</router-link>
             </nav>

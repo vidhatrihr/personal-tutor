@@ -58,6 +58,9 @@ onMounted(async () => {
   }
 })
 
+function handleSendImage(payload: { file: File; message: string }) {
+  chat.sendImage(payload.file, payload.message)
+}
 </script>
 
 <template>
@@ -85,7 +88,13 @@ onMounted(async () => {
           <ChatMessage v-for="message in chat.messages" :key="message.id" :message="message" />
         </div>
 
-        <ChatInput :disabled="!chat.currentSession" @send="chat.sendMessage" />
+        <ChatInput
+          :disabled="!chat.currentSession"
+          :uploading="chat.uploadingImage"
+          :upload-progress="chat.uploadProgress"
+          @send="chat.sendMessage"
+          @send-image="handleSendImage"
+        />
       </section>
 
       <aside class="space-y-5">

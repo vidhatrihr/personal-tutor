@@ -28,6 +28,7 @@ ACHIEVEMENTS = [
     ("mathematical-thinker", "Mathematical Thinker", "Used mathematical reasoning in a learning activity.", "∑", "mathematical_activity", {}),
     ("question-champion", "Question Champion", "Asked thoughtful follow-up questions while learning.", "❓", "question_count", {"minimum": 3}),
     ("equipping-scientist", "Equipping Scientist", "Successfully completes an experiment activity.", "🧪", "experiment_completed", {}),
+    ("map-navigator", "Map Navigator", "Completed a geographical mapping activity accurately.", "🗺️", "completed_activity", {"activity_type": "mapping"}),
 ]
 
 
@@ -86,6 +87,8 @@ async def _award_if_completed(db: DatabaseSession, attempt: LearningActivityAtte
 
     if attempt.activity_type == "curiosity":
         await _award(db, attempt.user_id, "curious-explorer")
+    if attempt.activity_type == "mapping":
+        await _award(db, attempt.user_id, "map-navigator")
     if attempt.response_data.get("independent"):
         await _award(db, attempt.user_id, "independent-solver")
     if attempt.response_data.get("corrected_after_attempt"):

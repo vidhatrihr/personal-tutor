@@ -1,6 +1,6 @@
 End-to-End CI/CD & Multi-Cloud Deployment Guide
 
-This document details the complete production architecture, GitHub CI/CD setup, external services provisioning (Neon, Cloudinary, Upstash), and deployment configuration for **Backend (Render)** and **Frontend (Cloudflare Pages)** with automated testing on merge to `main`.
+This document details the complete production architecture, GitHub CI/CD setup, external services provisioning (Neon, Groq, Cloudflare Workers AI), and deployment configuration for **Backend (Render)** and **Frontend (Cloudflare Workers)** with automated testing on merge to `main`.
 
 ---
 
@@ -19,7 +19,7 @@ This document details the complete production architecture, GitHub CI/CD setup, 
             | (Tests Pass on 'main')                        |
             v                                               v
 +-----------------------+                       +-----------------------+
-|   Cloudflare Pages    |                       |     Render (Web)      |
+|   Cloudflare Workers  |                       |     Render (Web)      |
 |  (Frontend: Vue 3)    | <--- HTTPS / API ---> |  (Backend: FastAPI)   |
 |   Vite + Tailwind     |                       |    Python 3.12/Uvicorn|
 +-----------------------+                       +-----------+-----------+
@@ -217,10 +217,16 @@ Set these in the Render **Environment** tab. Do not commit credentials to the re
 | `DATABASE_URL` | Yes | Neon PostgreSQL connection URL. Standard and `postgresql+psycopg` URLs are normalized to the backend's asyncpg driver. |
 | `DATABASE_URL_UNPOOLED` | Recommended for Neon | Neon direct (unpooled) URL. Alembic migrations use this when provided. |
 | `JWT_SECRET_KEY` | Yes | A unique, long random secret; do not use the development default. |
-| `CORS_ORIGINS` | For browser clients | Set to a JSON array of exact frontend origins: `["https://personal-tutor-frontend.vidhatrihr.workers.dev"]`. Do not include a path or trailing slash. |
+| `CORS_ORIGINS` | For browser clients | Set to `["https://personal-tutor-frontend.vidhatrihr.workers.dev"]` (comma-separated URLs also work). Do not include a path or trailing slash. |
+| `CORS_ORIGIN_REGEX` | Optional | Defaults to `^https://([a-z0-9-]+-)?personal-tutor-frontend\.vidhatrihr\.workers\.dev$` for production + Workers preview URLs. |
+| `GROQ_API_KEY` | For AI tutor/discovery | Groq API key used by `GroqTutorService`. |
+| `GROQ_MODEL` | Optional | Defaults to `llama-3.3-70b-versatile`. |
+| `CLOUDFLARE_ACCOUNT_ID` | For chat image upload | Cloudflare account ID for Workers AI Vision. |
+| `CLOUDFLARE_API_TOKEN` | For chat image upload | Cloudflare API token with Workers AI Read/Run permissions. |
+| `CLOUDFLARE_VISION_MODEL` | Optional | Defaults to `@cf/meta/llama-3.2-11b-vision-instruct`. |
 | `PYTHON_VERSION` | Set in Blueprint | `3.12.0`. |
 
-Cloudinary, Upstash, and LLM credentials are not currently read by the backend, so they are not needed for this deployment. Add them only when those integrations are implemented.
+Cloudinary and Upstash credentials are not currently read by the backend, so they are not needed for this deployment. Add them only when those integrations are implemented.
 
 For an existing Render service, set its Root Directory to the repository root and copy the build and start commands above into the service settings. Adding `render.yaml` does not automatically change an existing manually configured service.
 
@@ -232,17 +238,16 @@ For an existing Render service, set its Root Directory to the repository root an
 
 ---
 
-## 4. Frontend Deployment on Cloudflare Pages
+## 4. Frontend Deployment on Cloudflare Workers
 
-### A. Deploy via Cloudflare Pages (Git Integration)
+### A. Deploy via Cloudflare Workers (Git Integration)
 
-1. In the [Cloudflare Dashboard](https://dash.cloudflare.com/), go to **Workers & Pages** -> **Create application** -> **Pages** -> **Connect to Git**.
+1. In the [Cloudflare Dashboard](https://dash.cloudflare.com/), go to **Workers & Pages** -> **Create** -> **Import a repository**.
 2. Select your repository `personal-tutor`.
 3. Configure the build settings:
-   - **Framework preset**: `Vite`
    - **Root directory**: `frontend`
    - **Build command**: `npm run build`
-   - **Build output directory**: `dist`
+   - **Deploy command**: `npx wrangler deploy` (uses `frontend/wrangler.jsonc`)
 4. Set **Environment Variables** (Production & Preview):
 
 | Variable       | Value                                         | Description                  |
@@ -252,20 +257,23 @@ For an existing Render service, set its Root Directory to the repository root an
 
 ### B. Single Page Application (SPA) Routing Configuration
 
-For Vue Router HTML5 history mode to work without 404s on page refresh, the repository includes `frontend/public/_redirects`:
-
-```
-/*    /index.html   200
-```
+For Vue Router HTML5 history mode to work without 404s on page refresh, the repository includes `frontend/wrangler.jsonc` with `"not_found_handling": "single-page-application"` pointing to `./dist`.
 
 ---
 
 ## 5. Required Files to Add to the Repository
 
-### 1. `frontend/public/_redirects` (For Cloudflare Pages SPA Routing)
+### 1. `frontend/wrangler.jsonc` (For Cloudflare Workers Static Assets & SPA Routing)
 
-```
-/*    /index.html   200
+```jsonc
+{
+  "name": "personal-tutor-frontend",
+  "compatibility_date": "2026-11-24",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}
 ```
 
 ### 2. `.github/workflows/ci-cd.yml` (As detailed in Section 2)

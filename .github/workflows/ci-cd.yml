@@ -69,7 +69,28 @@ jobs:
       - name: TypeScript Validation
         run: npm run type-check
 
+      - name: Run Frontend Unit Tests
+        run: npm test
+
       - name: Production Bundle Verification
         env:
           VITE_API_URL: 'https://api.placeholder.com'
         run: npm run build
+
+  deploy:
+    name: Trigger Deployments
+    needs: [backend-test, frontend-test]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Trigger Render Deploy Hook (Backend)
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -n "$RENDER_DEPLOY_HOOK_URL" ]; then
+            curl -fsS -X POST "$RENDER_DEPLOY_HOOK_URL"
+            echo "Render deployment triggered."
+          else
+            echo "RENDER_DEPLOY_HOOK_URL secret is not set; skipping manual Render deploy hook."
+          fi

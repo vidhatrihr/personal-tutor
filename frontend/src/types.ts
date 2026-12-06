@@ -4,6 +4,21 @@ export interface User {
   username: string
 }
 
+export interface VisionAnalysis {
+  image_description: string
+  visible_text: string
+  detected_subject: string
+  possible_topic: string
+  observations: string[]
+  uncertainty: string
+}
+
+export interface ImageUploadResponse {
+  user_message: Message
+  assistant_message: Message
+  vision_analysis: VisionAnalysis
+}
+
 export interface Message {
   id: number
   role: "user" | "assistant" | "system"
@@ -20,6 +35,17 @@ export interface Message {
     assessment_result?: Record<string, unknown>
     feedback?: string
     next_action?: string
+    has_image?: boolean
+    image_metadata?: {
+      original_format?: string
+      processed_format?: string
+      original_width?: number
+      original_height?: number
+      processed_width?: number
+      processed_height?: number
+      resized?: boolean
+    }
+    vision_analysis?: VisionAnalysis
   } | null
   created_at: string
 }
@@ -192,5 +218,62 @@ export interface RewardSummaryOut {
     activity_reference: string | null
     created_at: string
   }>
+}
+
+export interface MapActivity {
+  id: string
+  title: string
+  competency: string
+  grade_level: string
+  map_asset: string
+  activity_type: "find_region" | "find_location"
+  learning_objective: string
+  instructions: string
+  target_location: {
+    name: string
+    aliases?: string[]
+    feature_property?: string
+    lat?: number
+    lng?: number
+    tolerance_km?: number
+    source?: string
+    verified_by_teacher?: boolean
+  }
+  hints: string[]
+  feedback: {
+    correct: string
+    incorrect: string
+  }
+  difficulty: string
+}
+
+export interface MapActivitiesResponse {
+  activities: MapActivity[]
+  attribution: Record<string, string>
+}
+
+export interface MapAttemptOut {
+  id: number
+  user_id: number
+  activity_type: string
+  activity_key: string
+  selected_region: string | null
+  selected_coordinate: { lat: number; lng: number } | null
+  hints_used: number
+  is_correct: boolean
+  completed: boolean
+  score: number
+  distance_km: number | null
+  feedback: string
+  created_at: string
+}
+
+export interface MapCompetencyProgress {
+  total_activities: number
+  completed_activities: number
+  total_attempts: number
+  correct_attempts: number
+  completed_activity_ids: string[]
+  competencies: Record<string, { total: number; completed: number }>
 }
 

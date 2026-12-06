@@ -4,6 +4,7 @@ services:
     runtime: python
     buildCommand: python -m pip install -r requirements.txt && cd backend && python -m alembic --config alembic.ini upgrade head
     startCommand: cd backend && python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.0
@@ -15,3 +16,15 @@ services:
         generateValue: true
       - key: CORS_ORIGINS
         value: '["https://personal-tutor-frontend.vidhatrihr.workers.dev"]'
+      - key: CORS_ORIGIN_REGEX
+        value: '^https://([a-z0-9-]+-)?personal-tutor-frontend\.vidhatrihr\.workers\.dev$'
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: llama-3.3-70b-versatile
+      - key: CLOUDFLARE_ACCOUNT_ID
+        sync: false
+      - key: CLOUDFLARE_API_TOKEN
+        sync: false
+      - key: CLOUDFLARE_VISION_MODEL
+        value: '@cf/meta/llama-3.2-11b-vision-instruct'

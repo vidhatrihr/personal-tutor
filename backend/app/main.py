@@ -12,6 +12,7 @@ from app.api.chat import router as chat_router
 from app.api.concepts import router as concepts_router
 from app.api.courses import router as courses_router
 from app.api.discovery import router as discovery_router
+from app.api.mapping import router as mapping_router
 from app.api.mastery import router as mastery_router
 from app.api.profile import router as profile_router
 from app.database import async_session_factory, engine
@@ -34,6 +35,7 @@ app = FastAPI(title="Personal Tutor API", version="0.1.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
+    allow_origin_regex=settings.cors_origin_regex,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -46,6 +48,7 @@ app.include_router(mastery_router, prefix="/api")
 app.include_router(profile_router, prefix="/api")
 app.include_router(chat_router, prefix="/api")
 app.include_router(discovery_router, prefix="/api")
+app.include_router(mapping_router, prefix="/api")
 app.include_router(achievements_router, prefix="/api")
 
 

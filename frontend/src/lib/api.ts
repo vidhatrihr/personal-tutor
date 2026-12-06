@@ -8,6 +8,10 @@ import type {
   MasteryOut,
   StudentProfile,
   StudentProfileUpdate,
+  ImageUploadResponse,
+  MapActivitiesResponse,
+  MapAttemptOut,
+  MapCompetencyProgress,
 } from "@/types"
 
 const TOKEN_KEY = "pt_token"
@@ -195,6 +199,51 @@ export async function createChatMessage(
   })
 }
 
+export async function uploadChatImage(
+  sessionId: number,
+  file: File,
+  message = "",
+  onProgress?: (percent: number) => void,
+): Promise<ImageUploadResponse> {
+  const formData = new FormData()
+  formData.append("file", file)
+  if (message.trim()) {
+    formData.append("message", message.trim())
+  }
+
+  onProgress?.(25)
+  const res = await request(`/chat/sessions/${sessionId}/images`, {
+    method: "POST",
+    body: formData,
+  })
+  onProgress?.(85)
+
+  if (!res.ok) {
+    const body = await res.text()
+    let detail = body || `Upload failed with status ${res.status}`
+    if (body) {
+      try {
+        const parsed: unknown = JSON.parse(body)
+        if (
+          typeof parsed === "object" &&
+          parsed !== null &&
+          "detail" in parsed &&
+          typeof parsed.detail === "string"
+        ) {
+          detail = parsed.detail
+        }
+      } catch (error) {
+        if (!(error instanceof SyntaxError)) throw error
+      }
+    }
+    throw new Error(detail)
+  }
+
+  const data = (await res.json()) as ImageUploadResponse
+  onProgress?.(100)
+  return data
+}
+
 /* ---------- Student profile ---------- */
 export function getProfile(): Promise<StudentProfile> {
   return json("/profile")
@@ -258,4 +307,31 @@ export function getMyAchievements(): Promise<MyAchievementsOut> {
 
 export function getRewardSummary(): Promise<RewardSummaryOut> {
   return json("/rewards/summary")
+}
+
+/* ---------- Mapping ---------- */
+export function getMapActivities(): Promise<MapActivitiesResponse> {
+  return json("/mapping/activities")
+}
+
+export function submitMapAttempt(data: {
+  activity_id: string
+  selected_region?: string | null
+  selected_coordinate?: { lat: number; lng: number } | null
+  hints_used: number
+  completed?: boolean
+}): Promise<MapAttemptOut> {
+  return json("/mapping/attempts", {
+    method: "POST",
+    body: JSON.stringify(data),
+    headers: { "Content-Type": "application/json" },
+  })
+}
+
+export function getMapAttempts(): Promise<MapAttemptOut[]> {
+  return json("/mapping/attempts")
+}
+
+export function getMapProgress(): Promise<MapCompetencyProgress> {
+  return json("/mapping/progress")
 }

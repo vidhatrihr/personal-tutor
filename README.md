@@ -73,3 +73,44 @@ Set `backend/.env` (copy `backend/.env.example`) with a strong `JWT_SECRET_KEY` 
 4. **Learner model:** track users, concepts, mastery, attempts, and misconceptions.
 
 These are the product direction, not implemented services. Keep the first implementation focused: plain Python orchestration is preferred until the tutor workflow requires more.
+
+## Interactive Mapping Skills
+
+The `/mapping` route provides interactive region-selection and location-marker activities using **Leaflet** and local GeoJSON vector boundaries (no commercial map API key or external tile server required).
+
+- **Static map asset:** `frontend/public/maps/india-adm1.geojson` (metadata in `frontend/public/maps/india-adm1.metadata.json`)
+- **Dataset source:** DataMeet India community via [geoBoundaries gbOpen IND ADM1](https://www.geoboundaries.org/api/current/gbOpen/IND/ADM1/) (boundary year `2011`, build date `Nov 06, 2026`, source update `Nov 11, 2024`)
+- **Licence:** Creative Commons Attribution 2.5 India (`CC BY 2.5 IN`, <https://creativecommons.org/licenses/by/2.5/in/>)
+- **Important educational note:** Check the dataset metadata and verify the boundary representation with a teacher before presenting it as an examination-accurate India political map.
+
+To re-download the static GeoJSON dataset manually:
+
+```sh
+curl -s https://www.geoboundaries.org/api/current/gbOpen/IND/ADM1/
+# Fetch the `simplifiedGeometryGeoJSON` URL returned by the metadata endpoint and save to:
+# frontend/public/maps/india-adm1.geojson
+```
+
+## Student Image Upload & Cloudflare Vision
+
+Students can attach a photograph or screenshot (JPEG, PNG, or WebP, max 5 MB) in `/chat` (`POST /api/chat/sessions/{session_id}/images`). Uploaded images are validated and resized in memory with Pillow, interpreted via Cloudflare Workers AI (`@cf/meta/llama-3.2-11b-vision-instruct`), and immediately discarded from memory; only text analysis and metadata are stored, and Groq continues the conversation in the existing `ChatSession`.
+
+### Environment variables (`backend/.env`)
+
+Copy `backend/.env.example` to `backend/.env` and configure:
+
+- `CLOUDFLARE_ACCOUNT_ID` — your Cloudflare account ID
+- `CLOUDFLARE_API_TOKEN` — Cloudflare API token with Workers AI Read/Run permissions
+- `CLOUDFLARE_VISION_MODEL=@cf/meta/llama-3.2-11b-vision-instruct`
+
+### One-time Meta license agreement (required before first live image upload)
+
+`@cf/meta/llama-3.2-11b-vision-instruct` requires accepting Meta's Llama 3.2 License and Acceptable Use Policy once per Cloudflare account. The backend **never** submits this agreement silently during student uploads. Run this one-time setup command yourself before enabling live uploads:
+
+```sh
+curl "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run/@cf/meta/llama-3.2-11b-vision-instruct" \
+  -X POST \
+  -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ "prompt": "agree" }'
+```

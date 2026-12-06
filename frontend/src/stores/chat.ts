@@ -7,6 +7,7 @@ import {
   listChatSessions,
   renameChatSession,
   deleteChatSession,
+  uploadChatImage,
 } from "@/lib/api"
 import type { ChatSession, Message } from "@/types"
 
@@ -15,6 +16,8 @@ export const useChatStore = defineStore("chat", () => {
   const currentSession = ref<ChatSession | null>(null)
   const messages = ref<Message[]>([])
   const loading = ref(false)
+  const uploadingImage = ref(false)
+  const uploadProgress = ref(0)
   const error = ref("")
 
   async function loadSessions() {
@@ -93,6 +96,55 @@ export const useChatStore = defineStore("chat", () => {
     }
   }
 
+  async function sendImage(file: File, message = "") {
+    if (!currentSession.value) return
+    loading.value = true
+    uploadingImage.value = true
+    uploadProgress.value = 10
+    error.value = ""
+
+    const note = message.trim()
+    const optimisticUserMsg: Message = {
+      id: -2,
+      role: "user",
+      content: note ? `[Uploaded image] ${note}` : "[Uploaded image] Analyzing your image...",
+      response_metadata: { has_image: true },
+      created_at: new Date().toISOString(),
+    }
+    messages.value.push(optimisticUserMsg)
+
+    try {
+      const response = await uploadChatImage(
+        currentSession.value.id,
+        file,
+        note,
+        (percent) => {
+          uploadProgress.value = percent
+        },
+      )
+      messages.value = messages.value.filter((item) => item.id !== -2)
+      messages.value.push(response.user_message, response.assistant_message)
+
+      if (!currentSession.value.title) {
+        const titleSource = note || response.vision_analysis.possible_topic || "Image discussion"
+        const words = titleSource.trim().split(/\s+/).slice(0, 8).join(" ")
+        currentSession.value.title = words.length > 120 ? `${words.slice(0, 117)}...` : words
+      }
+      currentSession.value.last_message_at = response.assistant_message.created_at
+      currentSession.value.updated_at = response.assistant_message.created_at
+      if (!sessions.value.some((session) => session.id === currentSession.value?.id)) {
+        sessions.value.unshift(currentSession.value)
+      }
+    } catch (requestError) {
+      messages.value = messages.value.filter((item) => item.id !== -2)
+      error.value = requestError instanceof Error ? requestError.message : "Unable to upload image"
+    } finally {
+      loading.value = false
+      uploadingImage.value = false
+      uploadProgress.value = 0
+    }
+  }
+
   function setCurrentSession(session: ChatSession | null) {
     currentSession.value = session
     messages.value = []
@@ -119,11 +171,14 @@ export const useChatStore = defineStore("chat", () => {
     currentSession,
     messages,
     loading,
+    uploadingImage,
+    uploadProgress,
     error,
     loadSessions,
     createSession,
     loadMessages,
     sendMessage,
+    sendImage,
     setCurrentSession,
     renameSession,
     deleteSession,

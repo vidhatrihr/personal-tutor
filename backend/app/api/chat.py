@@ -1,9 +1,10 @@
 import ast
 import datetime
+import json
 import re
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, File, Form, HTTPException, UploadFile, status
 from sqlalchemy import select
 
 from app.api.deps import CurrentUser, DatabaseSession
@@ -22,9 +23,11 @@ from app.schemas.chat import (
     ChatSessionCreate,
     ChatSessionOut,
     ChatSessionRename,
+    ImageUploadResponse,
     MessageCreate,
     MessageOut,
     TutorResponse,
+    VisionAnalysisOut,
 )
 from app.services.llm.groq_service import (
     PARSE_FALLBACK_FEEDBACK,
@@ -32,9 +35,18 @@ from app.services.llm.groq_service import (
     GroqTutorService,
 )
 from app.services.mastery import next_review_at, update_mastery
+from app.services.vision import (
+    MAX_IMAGE_BYTES,
+    CloudflareVisionError,
+    CloudflareVisionService,
+    ImageValidationError,
+    VisionAnalysis,
+    prepare_image_bytes,
+)
 
 router = APIRouter(prefix="/chat", tags=["chat"])
 groq_service = GroqTutorService()
+vision_service = CloudflareVisionService()
 
 
 async def _ensure_default_course(db: DatabaseSession, user_id: int) -> Course:
@@ -315,33 +327,7 @@ def _choose_concept(context: dict[str, Any], content: str) -> str:
     return context["concepts"][0]["name"] if context["concepts"] else "Multiplication as equal groups"
 
 
-@router.post("/sessions/{session_id}/messages", response_model=MessageOut, status_code=status.HTTP_201_CREATED)
-async def create_message(
-    session_id: int,
-    message_in: MessageCreate,
-    current_user: CurrentUser,
-    db: DatabaseSession,
-):
-    session = await _owned_session(db, session_id, current_user.id)
-    if message_in.role not in {"user", "system"}:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Invalid message role")
-
-    if message_in.role == "system":
-        message_in.role = "user"
-    user_msg = Message(
-        session_id=session_id,
-        role="user",
-        content=message_in.content.strip(),
-        citations=message_in.citations,
-    )
-    db.add(user_msg)
-    if not session.title:
-        session.title = _title_from_message(message_in.content)
-    await db.flush()
-
-    context = await _student_context(db, current_user.id, session.course_id, session_id)
-    requested_hint = _hint_level(context, message_in.content)
-    selected_concept = _choose_concept(context, message_in.content)
+def _select_approaches(context: dict[str, Any], requested_hint: int) -> tuple[list[str], str]:
     weak = any(row["score"] < 0.5 for row in context["mastery"])
     approaches = ["socratic_questioning"]
     if weak:
@@ -351,14 +337,24 @@ async def create_message(
     if requested_hint >= 3:
         approaches.append("scaffolding")
     strategy = "\n".join(STRATEGY_PROMPTS[name] for name in approaches)
+    return approaches, strategy
 
-    is_human_values = message_in.content.startswith("[Human Values reflection]") or any(
+
+def _build_tutor_prompt(
+    context: dict[str, Any],
+    content: str,
+    selected_concept: str,
+    requested_hint: int,
+    strategy: str,
+    vision_analysis: VisionAnalysis | None = None,
+) -> str:
+    is_human_values = content.startswith("[Human Values reflection]") or any(
         item["role"] == "user"
         and item["content"].startswith("[Human Values reflection]")
         for item in context["history"]
     )
     if is_human_values:
-        system_prompt = (
+        return (
             "You are a warm, age-appropriate Human Values tutor for a Grade 5 student. "
             "Continue from the student's reflection. Acknowledge their perspective without judgment, "
             "then ask one gentle Socratic question about feelings, impact, fairness, or responsibility. "
@@ -368,41 +364,45 @@ async def create_message(
             + "\nStudent and learning context:\n"
             + str(context)
         )
-    else:
-        system_prompt = (
-            BASE_TUTOR_PROMPT
-            + "\nTeaching strategy instructions:\n"
-            + strategy
-            + "\nStudent and learning context:\n"
-            + str(context)
-            + f"\nCurrent concept: {selected_concept}\nRequested hint level: {requested_hint}"
-        )
-    history = [
-        {"role": item["role"], "content": item["content"]}
-        for item in context["history"]
-        if item["role"] in {"user", "assistant"}
-    ]
-    history.append({"role": "user", "content": message_in.content})
-    try:
-        tutor = await groq_service.complete(system_prompt, history[-12:])
-    except GroqError as exc:
-        await db.rollback()
-        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
 
-    previous_assistant = next(
-        (item for item in reversed(context["history"]) if item["role"] == "assistant"),
-        None,
+    prompt = (
+        BASE_TUTOR_PROMPT
+        + "\nTeaching strategy instructions:\n"
+        + strategy
+        + "\nStudent and learning context:\n"
+        + str(context)
+        + f"\nCurrent concept: {selected_concept}\nRequested hint level: {requested_hint}"
     )
-    previous_question = previous_assistant["content"] if previous_assistant else ""
-    arithmetic_result = _safe_arithmetic_answer(previous_question, message_in.content)
-    tutor = _recover_unparsed_arithmetic_response(tutor, arithmetic_result)
+    if vision_analysis is not None:
+        prompt += (
+            "\n\nStudent-uploaded image interpretation (via vision analysis; do not pretend unclear handwriting is certain):\n"
+            + json.dumps(vision_analysis.model_dump(), ensure_ascii=False)
+            + "\nRespond to what is visible in the student's uploaded work or diagram. "
+            "If the vision analysis notes uncertainty or unclear text, gently ask the student to clarify that part. "
+            "Guide the student with a thoughtful question rather than immediately giving the final answer."
+        )
+    return prompt
 
+
+async def _record_tutor_turn(
+    db: DatabaseSession,
+    *,
+    session: ChatSession,
+    user_id: int,
+    student_text: str,
+    selected_concept: str,
+    requested_hint: int,
+    approaches: list[str],
+    tutor: TutorResponse,
+    arithmetic_result: bool | None = None,
+    extra_observation_meta: dict[str, Any] | None = None,
+) -> Message:
     if tutor.hint_level != requested_hint:
         tutor.hint_level = requested_hint
 
     metadata = tutor.model_dump()
     reply = Message(
-        session_id=session_id,
+        session_id=session.id,
         role="assistant",
         content=tutor.message,
         citations=[],
@@ -430,15 +430,14 @@ async def create_message(
 
         if score is not None:
             mastery_result = await db.execute(
-                select(Mastery).where(Mastery.user_id == current_user.id, Mastery.concept_id == concept.id)
+                select(Mastery).where(Mastery.user_id == user_id, Mastery.concept_id == concept.id)
             )
             mastery = mastery_result.scalar_one_or_none()
             if mastery is None:
-                mastery = Mastery(user_id=current_user.id, concept_id=concept.id, score=0.0, attempts=0, correct=0)
+                mastery = Mastery(user_id=user_id, concept_id=concept.id, score=0.0, attempts=0, correct=0)
                 db.add(mastery)
                 await db.flush()
-            outcome = score
-            mastery.score = update_mastery(mastery.score, mastery.attempts, outcome, concept.difficulty)
+            mastery.score = update_mastery(mastery.score, mastery.attempts, score, concept.difficulty)
             mastery.attempts += 1
             if is_correct:
                 mastery.correct += 1
@@ -447,10 +446,10 @@ async def create_message(
             mastery.next_review_at = next_review_at(mastery.score, now)
 
             db.add(Attempt(
-                user_id=current_user.id,
+                user_id=user_id,
                 concept_id=concept.id,
                 kind="chat_check",
-                user_answer=message_in.content,
+                user_answer=student_text,
                 is_correct=is_correct,
                 score=score,
                 feedback=tutor.feedback,
@@ -459,7 +458,7 @@ async def create_message(
             if is_correct is False:
                 misconception_result = await db.execute(
                     select(Misconception).where(
-                        Misconception.user_id == current_user.id,
+                        Misconception.user_id == user_id,
                         Misconception.concept_id == concept.id,
                     )
                 )
@@ -470,14 +469,17 @@ async def create_message(
                     misconception.last_seen_at = datetime.datetime.now(datetime.UTC)
                 else:
                     db.add(Misconception(
-                        user_id=current_user.id,
+                        user_id=user_id,
                         concept_id=concept.id,
                         description=f"Difficulty with {concept.name}",
                         count=1,
                     ))
 
+        obs_meta = {"selected_approaches": approaches, "question": tutor.question}
+        if extra_observation_meta:
+            obs_meta.update(extra_observation_meta)
         db.add(LearningObservation(
-            user_id=current_user.id,
+            user_id=user_id,
             course_id=session.course_id,
             concept_id=concept.id,
             session_id=session.id,
@@ -487,12 +489,205 @@ async def create_message(
             hints_used=requested_hint,
             independent_success=bool(is_correct and requested_hint == 0),
             helpfulness_feedback=tutor.feedback,
-            observation_metadata={"selected_approaches": approaches, "question": tutor.question},
+            observation_metadata=obs_meta,
         ))
 
     now = datetime.datetime.now(datetime.UTC)
     session.updated_at = now
     session.last_message_at = now
+    return reply
+
+
+@router.post("/sessions/{session_id}/messages", response_model=MessageOut, status_code=status.HTTP_201_CREATED)
+async def create_message(
+    session_id: int,
+    message_in: MessageCreate,
+    current_user: CurrentUser,
+    db: DatabaseSession,
+):
+    session = await _owned_session(db, session_id, current_user.id)
+    if message_in.role not in {"user", "system"}:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Invalid message role")
+
+    if message_in.role == "system":
+        message_in.role = "user"
+    user_msg = Message(
+        session_id=session_id,
+        role="user",
+        content=message_in.content.strip(),
+        citations=message_in.citations,
+    )
+    db.add(user_msg)
+    if not session.title:
+        session.title = _title_from_message(message_in.content)
+    await db.flush()
+
+    context = await _student_context(db, current_user.id, session.course_id, session_id)
+    requested_hint = _hint_level(context, message_in.content)
+    selected_concept = _choose_concept(context, message_in.content)
+    approaches, strategy = _select_approaches(context, requested_hint)
+    system_prompt = _build_tutor_prompt(
+        context, message_in.content, selected_concept, requested_hint, strategy
+    )
+
+    history = [
+        {"role": item["role"], "content": item["content"]}
+        for item in context["history"]
+        if item["role"] in {"user", "assistant"}
+    ]
+    history.append({"role": "user", "content": message_in.content})
+    try:
+        tutor = await groq_service.complete(system_prompt, history[-12:])
+    except GroqError as exc:
+        await db.rollback()
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
+
+    previous_assistant = next(
+        (item for item in reversed(context["history"]) if item["role"] == "assistant"),
+        None,
+    )
+    previous_question = previous_assistant["content"] if previous_assistant else ""
+    arithmetic_result = _safe_arithmetic_answer(previous_question, message_in.content)
+    tutor = _recover_unparsed_arithmetic_response(tutor, arithmetic_result)
+
+    reply = await _record_tutor_turn(
+        db,
+        session=session,
+        user_id=current_user.id,
+        student_text=message_in.content,
+        selected_concept=selected_concept,
+        requested_hint=requested_hint,
+        approaches=approaches,
+        tutor=tutor,
+        arithmetic_result=arithmetic_result,
+    )
     await db.commit()
     await db.refresh(reply)
     return reply
+
+
+@router.post(
+    "/sessions/{session_id}/images",
+    response_model=ImageUploadResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def upload_session_image(
+    session_id: int,
+    current_user: CurrentUser,
+    db: DatabaseSession,
+    file: UploadFile = File(...),
+    message: str = Form(default=""),
+):
+    session = await _owned_session(db, session_id, current_user.id)
+
+    raw_bytes = await file.read(MAX_IMAGE_BYTES + 1)
+    if len(raw_bytes) > MAX_IMAGE_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+            detail="Image exceeds the maximum allowed size of 5 MB.",
+        )
+
+    try:
+        processed_bytes, image_meta = prepare_image_bytes(raw_bytes, file.content_type)
+    except ImageValidationError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+    finally:
+        del raw_bytes
+
+    try:
+        vision_analysis = await vision_service.analyze_image(
+            processed_bytes,
+            student_question=message,
+        )
+    except CloudflareVisionError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=str(exc),
+        ) from exc
+    finally:
+        del processed_bytes
+
+    note = message.strip()
+    user_content = (
+        f"[Uploaded image] {note}"
+        if note
+        else f"[Uploaded image] {vision_analysis.image_description}"
+    )
+
+    user_msg = Message(
+        session_id=session_id,
+        role="user",
+        content=user_content,
+        citations=[],
+        response_metadata={
+            "has_image": True,
+            "image_metadata": image_meta,
+            "vision_analysis": vision_analysis.model_dump(),
+        },
+    )
+    db.add(user_msg)
+    if not session.title:
+        session.title = _title_from_message(note or vision_analysis.possible_topic or "Image discussion")
+    await db.flush()
+
+    context = await _student_context(db, current_user.id, session.course_id, session_id)
+    combined_topic_text = " ".join(
+        filter(None, [note, vision_analysis.detected_subject, vision_analysis.possible_topic, vision_analysis.visible_text])
+    )
+    requested_hint = _hint_level(context, note or combined_topic_text)
+    selected_concept = _choose_concept(context, combined_topic_text)
+    approaches, strategy = _select_approaches(context, requested_hint)
+    system_prompt = _build_tutor_prompt(
+        context,
+        user_content,
+        selected_concept,
+        requested_hint,
+        strategy,
+        vision_analysis=vision_analysis,
+    )
+
+    history = [
+        {"role": item["role"], "content": item["content"]}
+        for item in context["history"]
+        if item["role"] in {"user", "assistant"}
+    ]
+    history.append({
+        "role": "user",
+        "content": (
+            f"{user_content}\n"
+            f"Visual summary: {vision_analysis.image_description}\n"
+            f"Visible text: {vision_analysis.visible_text or 'none detected'}\n"
+            f"Observations: {'; '.join(vision_analysis.observations) or 'none'}\n"
+            f"Uncertainty: {vision_analysis.uncertainty or 'none'}"
+        ),
+    })
+
+    try:
+        tutor = await groq_service.complete(system_prompt, history[-12:])
+    except GroqError as exc:
+        await db.rollback()
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from exc
+
+    reply = await _record_tutor_turn(
+        db,
+        session=session,
+        user_id=current_user.id,
+        student_text=user_content,
+        selected_concept=selected_concept,
+        requested_hint=requested_hint,
+        approaches=approaches,
+        tutor=tutor,
+        extra_observation_meta={
+            "from_image_upload": True,
+            "detected_subject": vision_analysis.detected_subject,
+            "possible_topic": vision_analysis.possible_topic,
+        },
+    )
+    await db.commit()
+    await db.refresh(user_msg)
+    await db.refresh(reply)
+    return ImageUploadResponse(
+        user_message=user_msg,
+        assistant_message=reply,
+        vision_analysis=VisionAnalysisOut.model_validate(vision_analysis.model_dump()),
+    )

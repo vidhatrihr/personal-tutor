@@ -138,6 +138,11 @@ async function exploreCard() {
           <h2 class="mt-2 text-xl font-semibold">Language Development</h2>
           <p class="mt-2 text-sm text-muted">Listen, speak, read and write.</p>
         </router-link>
+        <router-link to="/mapping" class="rounded-3xl bg-[#eaf0ee] p-6 transition hover:-translate-y-0.5">
+          <p class="text-xs font-semibold uppercase tracking-wider text-moss">Explore</p>
+          <h2 class="mt-2 text-xl font-semibold">Interactive Mapping</h2>
+          <p class="mt-2 text-sm text-muted">Locate Indian states and historical places on the map.</p>
+        </router-link>
         <section class="rounded-3xl border border-black/5 bg-white p-6">
           <p class="text-xs font-semibold uppercase tracking-wider text-moss">Recent activity</p>
           <p v-if="activityError" class="mt-3 text-sm text-red-700" role="alert">{{ activityError }}</p>
