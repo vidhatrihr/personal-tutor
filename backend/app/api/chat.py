@@ -2,7 +2,7 @@ import ast
 import datetime
 import json
 import re
-from typing import Any
+from typing import Annotated, Any
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile, status
 from sqlalchemy import select
@@ -575,8 +575,8 @@ async def upload_session_image(
     session_id: int,
     current_user: CurrentUser,
     db: DatabaseSession,
-    file: UploadFile = File(...),
-    message: str = Form(default=""),
+    file: Annotated[UploadFile, File()],
+    message: Annotated[str, Form()] = "",
 ):
     session = await _owned_session(db, session_id, current_user.id)
 
