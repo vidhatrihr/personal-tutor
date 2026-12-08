@@ -1,5 +1,10 @@
-from httpx import ASGITransport, AsyncClient
+from typing import Self
+from unittest.mock import patch
 
+from httpx import ASGITransport, AsyncClient
+from sqlalchemy.exc import SQLAlchemyError
+
+from app import main as main_module
 from app.main import app
 from app.settings import DEFAULT_CORS_ORIGINS, Settings
 
@@ -14,6 +19,55 @@ def test_openapi_schema_is_available() -> None:
 
     assert "/health" in schema["paths"]
     assert "get" in schema["paths"]["/health"]
+    assert "/health/db" in schema["paths"]
+    assert "get" in schema["paths"]["/health/db"]
+
+
+async def test_health_endpoint_is_lightweight_and_skips_db() -> None:
+    transport = ASGITransport(app=app)
+    with patch.object(main_module, "async_session_factory") as mock_session_factory:
+        async with AsyncClient(transport=transport, base_url="http://testserver") as client:
+            response = await client.get("/health")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+    mock_session_factory.assert_not_called()
+
+
+async def test_health_db_endpoint_reports_ok_and_error() -> None:
+    transport = ASGITransport(app=app)
+
+    class _OkSession:
+        async def execute(self, _stmt: object) -> None:
+            return None
+
+    class _OkSessionCtx:
+        async def __aenter__(self) -> _OkSession:
+            return _OkSession()
+
+        async def __aexit__(self, *_args: object) -> None:
+            return None
+
+    with patch.object(main_module, "async_session_factory", return_value=_OkSessionCtx()):
+        async with AsyncClient(transport=transport, base_url="http://testserver") as client:
+            ok_response = await client.get("/health/db")
+
+    assert ok_response.status_code == 200
+    assert ok_response.json() == {"status": "ok", "db": "ok"}
+
+    class _FailingSessionCtx:
+        async def __aenter__(self) -> Self:
+            raise SQLAlchemyError("db unavailable")
+
+        async def __aexit__(self, *_args: object) -> None:
+            return None
+
+    with patch.object(main_module, "async_session_factory", return_value=_FailingSessionCtx()):
+        async with AsyncClient(transport=transport, base_url="http://testserver") as client:
+            err_response = await client.get("/health/db")
+
+    assert err_response.status_code == 200
+    assert err_response.json() == {"status": "ok", "db": "error"}
 
 
 def test_student_discovery_routes_are_registered() -> None:

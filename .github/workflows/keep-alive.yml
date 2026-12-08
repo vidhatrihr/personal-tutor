@@ -1,0 +1,68 @@
+name: Keep-Alive Ping
+
+# Pings the Render free-tier backend every 10 minutes to reduce 15-minute idle spin-downs.
+# Note: GitHub Actions can delay cron jobs under load and automatically pauses scheduled
+# workflows if a repository has no commits for 60 days. Pair with a free external monitor
+# (e.g., cron-job.org or UptimeRobot) for uninterrupted 24/7 keep-alive coverage.
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+jobs:
+  ping:
+    name: Ping Backend Health Endpoint
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+
+    steps:
+      - name: Ping GET /health with cold-start tolerance
+        run: |
+          TARGET_URL="https://personal-tutor-backend.onrender.com/health"
+          MAX_ATTEMPTS=3
+          RETRY_DELAY=5
+
+          http_code="000"
+          elapsed="0"
+          curl_exit=0
+
+          for attempt in $(seq 1 "$MAX_ATTEMPTS"); do
+            curl_exit=0
+            metrics=$(curl -s -o /dev/null -w "%{http_code} %{time_total}" \
+              --connect-timeout 15 \
+              --max-time 65 \
+              -A "github-actions-keep-alive/1.0" \
+              "$TARGET_URL") || curl_exit=$?
+
+            read -r http_code elapsed <<< "$metrics"
+            http_code="${http_code:-000}"
+            elapsed="${elapsed:-0}"
+
+            if [ "$curl_exit" -eq 0 ] && [ "$http_code" = "200" ]; then
+              echo "Keep-alive OK (attempt ${attempt}/${MAX_ATTEMPTS}): HTTP ${http_code} in ${elapsed}s"
+              exit 0
+            fi
+
+            echo "Attempt ${attempt}/${MAX_ATTEMPTS} incomplete (http=${http_code}, curl_exit=${curl_exit}, time=${elapsed}s)"
+            if [ "$attempt" -lt "$MAX_ATTEMPTS" ]; then
+              sleep "$RETRY_DELAY"
+            fi
+          done
+
+          # Fail only on clear client/route misconfiguration (4xx); treat cold-start timeouts and 5xx as warnings.
+          case "$http_code" in
+            4??)
+              echo "::error::Unexpected HTTP ${http_code} from ${TARGET_URL}; verify the /health route."
+              exit 1
+              ;;
+            *)
+              echo "::warning::Cold-start or transient error from ${TARGET_URL} after ${MAX_ATTEMPTS} attempts (http=${http_code}, curl_exit=${curl_exit}, time=${elapsed}s)."
+              exit 0
+              ;;
+          esac

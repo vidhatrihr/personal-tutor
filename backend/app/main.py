@@ -54,10 +54,17 @@ app.include_router(achievements_router, prefix="/api")
 
 @app.get("/health", tags=["health"])
 async def health() -> dict[str, str]:
+    """Lightweight liveness check with no DB or external network calls."""
+    return {"status": "ok"}
+
+
+@app.get("/health/db", tags=["health"])
+async def health_db() -> dict[str, str]:
+    """Explicit readiness check verifying PostgreSQL connectivity."""
     try:
         async with async_session_factory() as session:
             await session.execute(text("SELECT 1"))
         db = "ok"
-    except SQLAlchemyError:
+    except (SQLAlchemyError, OSError, TimeoutError):
         db = "error"
     return {"status": "ok", "db": db}

@@ -17,7 +17,7 @@ Built for the **[Homingo Hackathon (Edition 01) — Problem Statement C3: "A tut
 
 - **Live Frontend:** <https://personal-tutor-frontend.vidhatrihr.workers.dev>
 - **Local API Docs (Swagger UI):** `http://localhost:8000/docs`
-- **Health Check:** `http://localhost:8000/health` (verifies FastAPI + PostgreSQL connectivity)
+- **Health Checks:** `http://localhost:8000/health` (lightweight liveness) and `http://localhost:8000/health/db` (verifies PostgreSQL connectivity)
 
 ### Architecture & Adaptive Learning Loop
 
@@ -86,7 +86,9 @@ Instead of generating generic chat replies or static quizzes, every interaction 
 
 ```text
 .
-├── .github/workflows/ci-cd.yml   # Automated backend/frontend CI & Render deploy hook
+├── .github/workflows/
+│   ├── ci-cd.yml                 # Automated backend/frontend CI & Render deploy hook
+│   └── keep-alive.yml            # 10-minute free-tier Render keep-alive ping
 ├── backend/
 │   ├── alembic/                  # Database migrations
 │   ├── app/
@@ -193,7 +195,7 @@ python -m alembic --config alembic.ini upgrade head
 uvicorn app.main:app --reload
 ```
 
-Verify the API is healthy at `http://localhost:8000/health` (`{"status": "ok", "db": "ok"}`) and browse OpenAPI docs at `http://localhost:8000/docs`.
+Verify the API is healthy at `http://localhost:8000/health` (`{"status": "ok"}`), check database connectivity at `http://localhost:8000/health/db` (`{"status": "ok", "db": "ok"}`), and browse OpenAPI docs at `http://localhost:8000/docs`.
 
 _(Optional)_ Seed sample concept DAG data or a demo profile (for user `abc` after registering `abc`):
 
@@ -277,8 +279,23 @@ curl -s http://localhost:8000/api/profile/learning-observations -H "Authorizatio
 - **Backend (Render):** Defined in [`render.yaml`](render.yaml) — installs `requirements.txt`, runs `alembic upgrade head`, and starts Uvicorn.
 - **Frontend (Cloudflare Workers):** Defined in [`frontend/wrangler.jsonc`](frontend/wrangler.jsonc) with SPA fallback (`single-page-application`) and `VITE_API_URL` pointing to the deployed Render backend.
 - **CI/CD Pipeline:** [`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml) runs `ruff`, `pytest`, `vue-tsc`, `vitest`, and `vite build` on every PR and push to `main`, then triggers the Render deploy hook.
+- **Keep-Alive Ping (Free Tier):** [`.github/workflows/keep-alive.yml`](.github/workflows/keep-alive.yml) pings `GET https://personal-tutor-backend.onrender.com/health` every 10 minutes without hitting PostgreSQL (`GET /health` returns `{"status": "ok"}` in memory so Neon Serverless stays idle when unused).
 
-See [`CI-CD-setup-guide.md`](CI-CD-setup-guide.md) for the complete multi-cloud setup walkthrough.
+### Keep-Alive & Post-Idle Verification (Render + Cloudflare)
+
+Because Render's free tier spins down after 15 minutes of inactivity and GitHub Actions pauses scheduled workflows after **60 days without repo commits** (and may delay cron runs under load), pair the workflow with a free external monitor (**cron-job.org** every 10 min or **UptimeRobot** every 5 min) pointing to `https://personal-tutor-backend.onrender.com/health`.
+
+To verify everything stays warm after 15+ minutes of no user traffic:
+
+1. Run **Actions → Keep-Alive Ping → Run workflow** once to confirm an immediate `HTTP 200` (`Keep-alive OK`).
+2. After 15+ minutes idle, check the monitor history or run:
+   ```sh
+   curl -i -w "\nTotal time: %{time_total}s\n" https://personal-tutor-backend.onrender.com/health
+   ```
+   A warm instance responds with `HTTP 200` (`{"status":"ok"}`) in under 1–2s (vs. 30–60s on a cold start).
+3. Open <https://personal-tutor-frontend.vidhatrihr.workers.dev> and check the browser Network tab to verify `/api/*` requests to Render succeed immediately without cold-start delays or CORS errors.
+
+See [`CI-CD-setup-guide.md`](CI-CD-setup-guide.md) for the complete multi-cloud setup and external monitor walkthrough.
 
 ---
 

@@ -317,3 +317,65 @@ services:
    - Visit `https://personal-tutor-frontend.vidhatrihr.workers.dev/login` and refresh the page to verify SPA fallback.
    - Check developer network tab: requests go to `https://<your-render-url>/api/...`.
    - Verify API requests return successfully and CORS allows the deployed frontend origin.
+
+---
+
+## 7. Free-Tier Backend Keep-Alive & Verification
+
+Render's free web service tier spins down after **15 minutes of inactivity**, causing a ~30–60 second cold start on the next frontend request. To prevent cold starts at zero cost:
+
+### A. Why `GET /health` Skips the Database
+
+- `GET /health` returns `{"status": "ok"}` in memory with **no database or external API calls**, responding in milliseconds once warm.
+- This keeps Render awake without waking Neon Serverless PostgreSQL (which suspends after 5 minutes of inactivity and counts active compute hours on the free plan).
+- Use `GET /health/db` only when you explicitly want to test PostgreSQL connectivity (`{"status": "ok", "db": "ok"}`).
+
+### B. GitHub Actions Scheduled Ping (`.github/workflows/keep-alive.yml`)
+
+The repository includes `.github/workflows/keep-alive.yml`, which runs on a `*/10 * * * *` cron schedule (and `workflow_dispatch` for manual runs):
+
+- Uses `curl` directly on `ubuntu-latest` without checking out the repo (`permissions: {}`, `timeout-minutes: 3`).
+- Allows up to 3 attempts with `--connect-timeout 15`, `--max-time 65`, and a 5-second retry delay to ride out cold starts.
+- Treats transient cold-start timeouts/`5xx` responses as non-fatal `::warning::` messages so you do not receive noisy failure emails while Render is waking up (only unexpected `4xx` route errors fail the job).
+
+**GitHub Actions caveats to be aware of:**
+
+- **60-day inactivity pause:** GitHub automatically disables `schedule` workflows on repositories with no commits for 60 days. You will need to re-enable the workflow in the **Actions** tab or push a commit if that happens.
+- **Schedule jitter:** During peak GitHub Actions load (especially near `:00` and `:30`), cron jobs can be delayed past Render's 15-minute idle timeout.
+- **Private repo minutes:** Public repositories get unlimited free Actions minutes. If the repository is ever made private, check your monthly free quota (keep-alive runs ~4,320 times/month; keeping the job checkout-free keeps each run to ~10–15 seconds).
+
+### C. Free External Monitor Setup (Recommended Primary or Backup)
+
+For reliable, maintenance-free 10-minute pings that never pause due to repo inactivity, configure one of these free services pointing to `https://personal-tutor-backend.onrender.com/health`:
+
+1. **cron-job.org (100% Free, custom 10-minute interval):**
+   - Sign in at [cron-job.org](https://cron-job.org/) and click **Create cronjob**.
+   - **Title:** `Personal Tutor Render Keep-Alive`
+   - **URL:** `https://personal-tutor-backend.onrender.com/health`
+   - **Execution schedule:** Every `10` minutes (custom cron `*/10 * * * *`).
+   - **Request method:** `GET`
+   - **Advanced → Request timeout:** `30` seconds (or the maximum allowed on the free plan) so occasional slow wakes do not immediately count as failures.
+   - Disable noisy "notify on every single failure" alerts or set failure threshold to 2+ consecutive failures.
+
+2. **UptimeRobot (Free tier, 5-minute interval):**
+   - Sign in at [uptimerobot.com](https://uptimerobot.com/) and click **Add New Monitor**.
+   - **Monitor Type:** `HTTP(s)`
+   - **Friendly Name:** `Personal Tutor Backend`
+   - **URL:** `https://personal-tutor-backend.onrender.com/health`
+   - **Monitoring Interval:** `5` minutes (default on the free plan).
+
+> **Render free-tier hours note:** Render gives 750 free web service instance hours per month, which covers 1 continuously warm service for a full 31-day month (744 hours). Avoid running multiple always-warm free Render services on the same account if you want to stay within 750 hours/month.
+
+### D. Verifying Render + Cloudflare Behavior After 15+ Minutes Idle
+
+1. **Test the workflow manually:** In GitHub → **Actions** → **Keep-Alive Ping** → **Run workflow**, confirm the step logs `Keep-alive OK (attempt 1/3): HTTP 200 in ...s`.
+2. **Wait 15+ minutes with no user traffic**, then check either:
+   - Your external monitor history / GitHub Actions **Keep-Alive Ping** logs to confirm periodic `HTTP 200` responses without gaps longer than 15 minutes.
+   - Direct curl timing from a terminal:
+     ```sh
+     curl -i -w "\nTotal time: %{time_total}s\n" https://personal-tutor-backend.onrender.com/health
+     ```
+     Expected: `HTTP/2 200`, body `{"status":"ok"}`, and total time under ~1–2s (confirming the Render container stayed warm).
+3. **Verify Cloudflare Workers frontend end-to-end:**
+   - Open `https://personal-tutor-frontend.vidhatrihr.workers.dev` after the 15+ minute idle period.
+   - Open browser DevTools → **Network**, navigate or log in, and confirm API requests to `https://personal-tutor-backend.onrender.com/api/...` resolve promptly with `200`/`204` and valid `Access-Control-Allow-Origin` headers rather than hanging for 30–60s on a cold start.
